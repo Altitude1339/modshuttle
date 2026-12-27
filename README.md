@@ -5,8 +5,8 @@ ModShuttle brings PC mods to your own jailbroken PS4 and PS5, from one window. F
 Drop a mod on the page. ModShuttle looks inside, finds the game it belongs to, converts what the console stores
 differently, and switches it on. The game's own files are never changed, so off is really off.
 
-> **Early test version.** It works on the few consoles and games listed below. Nothing else has been tried.
-> Back up your saves first. No support is promised, but reports are very welcome.
+> **Early test version.** So far it has been tried with four games, on one PS4 Pro and one PS5 Pro: [see the list](#what-has-been-tested).
+> Other games may work, but nobody has tried them. Back up your saves first. No support is promised, but reports are very welcome.
 
 ## Check this first
 
@@ -41,7 +41,7 @@ Download **one file** from the [Releases](../../releases/latest) page. You don't
 | **Windows** | `ModShuttle-Setup.exe` | Double-click it and follow the steps. It lands in the Start menu, and on your desktop if you like |
 | **Linux** | `ModShuttle-x86_64.AppImage` | Right-click, **Properties**, **Permissions**, allow it to run as a program. Then double-click it |
 
-- **Windows says "Windows protected your PC"?** ModShuttle isn't signed, because a certificate costs money. Click **More info**,
+- **Windows says "Windows protected your PC"?** Windows shows this for new programs it doesn't know yet. Click **More info**,
   then **Run anyway**. Only do that with a download from this project's own page.
 - **Nothing happens on Linux?** Try `sudo apt install libxcb-cursor0`. The download is built on Ubuntu 22.04, so an older system can't run it.
 - **Updating:** install the new version over the old one, or replace the AppImage. Your mods and settings stay.
@@ -59,14 +59,14 @@ To go back: **Undo all mods** (PS4) or **Take all off** (PS5).
 
 Only what somebody saw working on a real console. "Not tested" means nobody tried, not that it fails.
 
-| Console | Firmware | Seen working |
+| Game | Console | Seen working |
 |---|---|---|
-| PS5 Pro | 12.20 | an Unreal 4.27 game as an unpacked folder: a text mod and an outfit with converted pictures |
-| PS5 Pro | 12.20 | an unpacked Unreal game, from the Linux laptop with ps5upload in a container: a single mod, a mod loader with a mod that needs it, and everything off again |
-| PS4 Pro | 12.00 | RE Engine (CUSA34119): models, pictures, text, gameplay, several mods at once |
-| PS4 Pro | 12.00 | Unreal 4.27 (CUSA31349): voices, outfits, a shop mod |
-| PS5, PS5 Slim, other firmware | | not tested |
-| PS4, PS4 Slim | | not tested |
+| Monster Hunter Rise (CUSA34119) | PS4 Pro, 12.00 | models, pictures, text, gameplay, several mods at once |
+| Crisis Core: Final Fantasy VII Reunion (CUSA31349) | PS4 Pro, 12.00 | voices, outfits, a shop mod |
+| Persona 3 Reload (PPSA10872) | PS5 Pro, 12.20 | a text mod, and an outfit with converted pictures |
+| Final Fantasy VII Rebirth (PPSA08668) | PS5 Pro, 12.20 | a single mod, a mod loader with a mod that needs it, and everything off again |
+
+Not tested: every other game, the PS4, PS4 Slim, PS5 and PS5 Slim, and other firmware. Did you try one? [Tell what happened](CONTRIBUTING.md).
 
 | Computer | State |
 |---|---|

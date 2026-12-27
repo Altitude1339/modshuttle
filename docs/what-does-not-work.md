@@ -38,7 +38,7 @@ A mod page that says "install with Fluffy Mod Manager" or "with Vortex" is fine:
 
 | What | Why |
 |---|---|
-| Pictures (`.tex`) in RE Engine games other than CUSA34119 | every game has its own picture version, and only this one was compared |
+| Pictures (`.tex`) in RE Engine games other than Monster Hunter Rise (CUSA34119) | every game has its own picture version, and only this one was compared |
 | Unreal materials, maps, blueprints | can hold programs for the PC's graphics card; the author has to build them for the console |
 | Unreal `.uasset` files loose or inside a plain `.pak` | only `.pak` + `.ucas` + `.utoc` sets are understood |
 | Unreal Engine 5 containers | another form than Unreal 4.27 |

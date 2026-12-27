@@ -30,7 +30,7 @@ game's file names to translate them. Press **Get the list and convert** on the m
 [REE.PAK.Tool](https://github.com/Ekey/REE.PAK.Tool) project to your settings folder (Windows: `%APPDATA%\ModShuttle`, Linux:
 `~/.config/modshuttle`). Once per game. `LIST_FOR` in `re_engine.py` says which games it knows; please send in missing ones.
 
-Only CUSA34119 has been tried on a real console. For the other games opening the mod is tested, the result in the game is not.
+Only Monster Hunter Rise (CUSA34119) has been tried on a real console. For the other games opening the mod is tested, the result in the game is not.
 
 Unreal games don't need a list: ModShuttle reads the names from the game itself while it runs.
 
