@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "modshuttle"
+description = "PC mods on your own PS4 and PS5, from a page in your browser"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "modshuttle/data/onest-OFL.txt"]
+requires-python = ">=3.10"
+dependencies = ["pyooz==0.0.8", "zstandard>=0.22"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+window = ["PySide6_WebEngine>=6.12"]
+
+[project.scripts]
+modshuttle = "modshuttle.__main__:main"
+
+[tool.setuptools]
+packages = ["modshuttle", "modshuttle.data"]
+
+[tool.setuptools.package-data]
+modshuttle = ["page.html"]
+"modshuttle.data" = ["*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "modshuttle.__version__" }

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ModShuttle</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2338222f'/><path d='M8 10h16M8 16h16M8 22h10' stroke='%23dbd66b' stroke-width='3' stroke-linecap='round'/></svg>">
+<style>
+/* The game sets the colours: paint() reads two hues from its picture (--h ground, --a accent). Lightness is fixed
+   here in oklch, so text stays readable whatever the picture is. */
+@font-face{font-family:Onest;src:url(/font) format("woff2");font-weight:400 800;font-display:swap}
+:root{color-scheme:dark;--h:345;--a:108;--bg:oklch(.28 .032 var(--h));--card:oklch(.355 .045 var(--h));--over:oklch(.41 .05 var(--h));--deep:oklch(.22 .03 var(--h));--line:oklch(.46 .045 var(--h));
+ --text:oklch(.975 .01 var(--h));--soft:oklch(.84 .035 var(--h));--pop:oklch(.86 .12 var(--a));--ink:oklch(.24 .035 var(--h));--warn:oklch(.86 .09 50);--r:16px;--side:max(48px,calc(50vw - 760px))}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.42 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+#top{position:fixed;inset:0 0 auto;z-index:9;display:flex;align-items:center;gap:8px;padding:18px var(--side) 26px;pointer-events:none}#top::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(var(--bg) 62%,transparent);opacity:0;transition:opacity .15s}#top.moved::before{opacity:1}#top>*{pointer-events:auto}
+.pill,#ps4{height:42px;padding:0 17px;border-radius:21px;display:inline-flex;align-items:center;background:color-mix(in oklab,var(--card) 90%,transparent);font-weight:600;font-size:14.5px;white-space:nowrap}
+.pill:hover{background:var(--over)}.pill[aria-pressed=true],.pill[aria-current]{background:var(--text);color:var(--ink)}.pill i{font-style:normal;opacity:.65;margin:0 -8px 0 6px;padding:4px 6px}
+#ps4{margin-left:auto;gap:9px;padding-right:5px}#ps4::before{content:"";width:9px;height:9px;border-radius:9px;background:var(--soft)}#ps4.linked::before{background:#8df0a5}#ps4.lost::before{background:#ff8d8d}
+#tabs{display:flex;gap:8px;min-width:0}#tabs>*{flex:none}#to-settings svg{display:none;width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#again{width:32px;height:32px;border-radius:16px;display:grid;place-items:center}#again:hover{background:var(--over)}#again svg{width:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.pic{flex:none;object-fit:cover;display:grid;place-items:center;font-weight:700;color:#ffffffc9;overflow:hidden}
+.hero{position:relative;min-height:372px;padding:96px var(--side) 22px;display:flex;align-items:flex-end;gap:24px;isolation:isolate;overflow:hidden}.hero.slim{min-height:300px}
+.hero .bg{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 22%}.hero .bg.soft{filter:blur(26px);transform:scale(1.15)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,var(--bg),color-mix(in oklab,var(--bg) 72%,transparent) 30%,transparent 72%)}
+.name{flex:1;min-width:0}h1{font-size:clamp(30px,3.7vw,52px);line-height:1.04;letter-spacing:-.025em;font-weight:750;margin:0 0 6px;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 2px 22px var(--deep)}
+.name p{margin:0;text-shadow:0 1px 10px var(--deep)}.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.games{display:flex;gap:10px;align-items:flex-end;flex:none}.games a,.games button{border-radius:12px;display:block}.games .pic{width:62px;height:62px;border-radius:12px;font-size:19px;box-shadow:0 4px 16px #0006;transition:transform .14s}.games a:hover .pic{transform:translateY(-3px)}
+.games [aria-current] .pic{width:92px;height:92px;outline:3px solid var(--text);outline-offset:3px;margin-right:6px}.games button{height:62px;padding:0 15px;background:color-mix(in oklab,var(--card) 90%,transparent);font-weight:600;font-size:14px}.games button:hover{background:var(--over)}
+.bar{display:flex;gap:10px;align-items:center;padding:6px var(--side) 18px;flex-wrap:wrap}
+.bar input[type=search]{flex:1;min-width:150px;height:44px;background:var(--card);border:0;border-radius:22px;padding:0 18px}input::placeholder{color:var(--soft)}
+.seg{display:flex;background:var(--card);border-radius:22px;padding:4px}.seg button{height:36px;padding:0 14px;border-radius:18px;color:var(--soft);font-weight:600;font-size:14px;white-space:nowrap}.seg button:hover{color:var(--text)}.seg [aria-pressed=true]{background:var(--text);color:var(--ink)}
+#sort{height:44px;background:var(--card);border:0;border-radius:22px;padding:0 14px;font-weight:600;font-size:14px}
+.btn{min-height:44px;background:var(--pop);color:var(--ink);border-radius:22px;padding:0 18px;font-weight:650;font-size:14.5px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap;flex:none}.btn:hover{filter:brightness(1.07)}.btn.flat{background:color-mix(in oklab,currentColor 13%,transparent);color:inherit}.btn:disabled{opacity:.5;cursor:default}
+label.btn{position:relative}label.btn input{position:absolute;opacity:0;inset:0;width:100%;cursor:pointer}label.btn:focus-within{outline:3px solid var(--text);outline-offset:3px}
+.hint{padding:0 var(--side) 14px;margin:0;color:var(--soft)}h2{font-size:20px;font-weight:700;margin:0}
+/* mods: cards in type groups that share a row when they fit; "my order" and phones use rows */
+#now{margin:0 var(--side) 24px;padding:14px 18px 18px;background:var(--deep);border-radius:var(--r);display:grid;gap:10px}#now:empty{display:none}#now ul{list-style:none;margin:0;padding:0;display:grid;gap:8px 14px}.live{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.live li{display:flex;align-items:center;background:var(--card);border-radius:12px;overflow:hidden;min-height:60px}.live .pic{width:64px;align-self:stretch;font-size:18px}.live img.pic{height:auto;contain:size}
+.live .txt{padding:7px 0 7px 12px;gap:1px;justify-content:center}.live b{font-weight:650;line-height:1.25;overflow-wrap:anywhere}.live small{color:var(--soft);font-size:13.5px}.live small.next{color:var(--pop)}.live .sw{width:70px}.live .out{opacity:.8}.live .out b{text-decoration:line-through}
+.pairs{max-width:860px}.pairs li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:8px 8px 8px 14px}.pairs b{overflow-wrap:anywhere;line-height:1.25}.pairs .lost{color:var(--soft);font-weight:500}.pairs span{background:var(--pop);color:var(--ink);font-weight:650;font-size:13.5px;border-radius:12px;padding:3px 10px;white-space:nowrap}.pairs small{display:block;color:var(--soft);font-weight:400;font-size:13.5px}
+#mods:not(.list) .mod.on::before{content:"On";position:absolute;z-index:1;top:11px;left:12px;background:var(--pop);color:var(--ink);font-weight:700;font-size:14px;border-radius:12px;padding:2px 11px}#mods .mod:not(.on) h3{color:var(--soft)}
+#mods{--cols:5;padding:0 var(--side) 170px;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:20px 16px}
+#mods>section{display:grid;grid-template-columns:subgrid;gap:10px 16px;align-content:start;grid-column:span 1}#mods>.s2{grid-column:span 2}#mods>.s3{grid-column:span 3}#mods>.s4{grid-column:span 4}#mods>.s5{grid-column:1/-1}
+.sec{grid-column:1/-1;display:flex;gap:9px;align-items:baseline;text-align:left;min-height:32px;white-space:nowrap;overflow:hidden}.sec b{font-size:19px;font-weight:700}.sec span{color:var(--soft)}.sec i{font-style:normal;color:var(--soft);width:12px;font-size:12px}.sec:hover b{text-decoration:underline;text-underline-offset:4px}
+.mod{position:relative;display:flex;flex-direction:column;background:var(--card);border-radius:var(--r);overflow:hidden;min-width:0;transition:box-shadow .14s}.mod.on{box-shadow:0 0 0 3px var(--pop)}
+.mod .pic{width:100%;height:124px;font-size:30px;transition:filter .18s;filter:grayscale(.85) brightness(.68)}.mod.on .pic{filter:none}
+.txt{flex:1;min-width:0;padding:10px 14px 13px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:5px}button.txt:hover h3,button.txt:hover b{text-decoration:underline;text-underline-offset:3px}button.txt:focus-visible{outline-offset:-4px;border-radius:var(--r)}
+.txt h3{margin:0;font-size:16.5px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}.about,.why{margin:0;font-size:14px;color:var(--soft)}.about{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.why{color:var(--warn)}.why.good{color:var(--soft)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--soft);font-size:13px}.chip{border-radius:12px;padding:2px 9px;font-weight:600;font-size:13px;color:var(--text);background:color-mix(in oklab,var(--text) 14%,transparent)}
+.chip.convert{background:var(--text);color:var(--ink)}.chip.broken{background:#8f2f3b;color:#fff}.chip.works::before{content:"✓ "}
+.sw{flex:none;width:76px;height:52px;display:grid;place-items:center}.sw i{width:52px;height:31px;border-radius:16px;background:var(--deep);box-shadow:0 0 0 1.5px color-mix(in oklab,var(--text) 45%,transparent);position:relative;transition:background .14s}
+.sw i::after{content:"";position:absolute;top:4px;left:4px;width:23px;height:23px;border-radius:50%;background:var(--text);transition:transform .14s}.sw[aria-checked=true] i{background:var(--pop);box-shadow:none}.sw[aria-checked=true] i::after{transform:translateX(21px);background:var(--ink)}.sw:disabled{opacity:.4;cursor:not-allowed}
+.mod>.sw{position:absolute;top:0;right:0}.win{align-self:flex-start;flex:none;min-height:36px;margin:0 14px 13px;border-radius:18px;padding:0 14px;background:var(--pop);color:var(--ink);font-size:13.5px;font-weight:650}.win:hover{filter:brightness(1.07)}
+.head{display:flex;flex-direction:column}.head>.btn{align-self:flex-start;margin:0 14px 13px;min-height:38px}
+.vers{border-top:1px solid var(--line)}.ver{display:flex;flex-wrap:wrap;align-items:center}.ver+.ver,.vers .all{border-top:1px solid color-mix(in oklab,var(--line) 60%,transparent)}.ver .txt{padding:8px 0 8px 14px;gap:3px;flex:1 1 110px}.ver b{font-weight:500;font-size:14.5px;overflow-wrap:anywhere}.ver.on b{font-weight:700}
+.ver .sw{width:62px;height:44px}.ver .sw i{transform:scale(.8)}.ver .win{order:5;margin:0 14px 10px}.vers .all{width:100%;min-height:44px;color:var(--soft);font-weight:600;font-size:14px}.vers .all:hover{color:var(--text)}
+.up{width:30px;height:40px;border-radius:8px;flex:none;color:var(--soft);font-size:17px}.up:hover{background:var(--over)}.up:disabled{opacity:.25}
+#mods.list{display:flex;flex-direction:column;gap:10px}#mods.list>*{width:min(100%,1000px)}.list .mod:not(.pack),.list .head{flex-direction:row;align-items:center}.list .mod .pic{width:150px;height:auto;align-self:stretch;min-height:88px}.list .mod img.pic{contain:size}.list .mod>.sw{position:static}.list .win,.list .head>.btn{align-self:center;margin:0 12px}
+.grip{flex:none;align-self:stretch;width:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--soft);cursor:grab;touch-action:none;font-size:13px;font-variant-numeric:tabular-nums}.grip:active{cursor:grabbing}.grip svg{width:14px;height:20px;fill:currentColor}
+.mod.lift{z-index:5;box-shadow:0 14px 34px #000a;background:var(--over);transition:none}.fold .vers{display:none}
+.arrows,.arrows:active{cursor:default;touch-action:auto}#step{margin:0 var(--side) 22px;padding:18px 20px;background:var(--text);color:var(--ink);border-radius:20px;display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap}#step>div:first-child{flex:1 1 320px;min-width:0}#step b{font-size:20px;font-weight:700;line-height:1.25;display:block}#step p{margin:3px 0 0;color:oklch(.42 .04 var(--h))}#step .btn:not(.flat){background:var(--bg);color:var(--text)}#step.bad{background:#ffdcd8}#step progress{--pop:oklch(.56 .12 var(--a))}
+#steps{flex:1 1 100%;list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#steps li{display:flex;gap:9px;align-items:center;padding:9px 11px;border-radius:12px;line-height:1.25;font-weight:600;font-size:14.5px;color:oklch(.42 .04 var(--h));background:color-mix(in oklab,var(--ink) 7%,transparent)}#steps i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid currentColor}
+#steps .now{background:var(--bg);color:var(--text)}#steps .ok i{background:oklch(.5 .12 150);border-color:transparent;color:#fff}#step .seen{flex:1 1 100%;font-size:14px;margin:0}.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}@media(max-width:820px){#steps{grid-template-columns:minmax(0,1fr)}}
+.help{padding:0 var(--side) 60px;font-size:15px;max-width:calc(var(--side)*2 + 760px)}.help summary{cursor:pointer;min-height:44px;font-weight:600}.help li{margin:4px 0}
+.empty{grid-column:1/-1;border:2px dashed var(--line);border-radius:var(--r);padding:46px 20px;text-align:center;color:var(--soft)}.empty b{display:block;color:var(--text);font-size:19px;margin-bottom:4px}
+#report{white-space:normal;padding-block:10px;text-align:left}.no{font-variant-numeric:tabular-nums}.live .dead b,.duel .dead b{color:var(--soft)}.live .dead .pic{filter:grayscale(.85) brightness(.68)}.live .dead small,#now .duel .dead small{color:var(--warn)}#mods .mod.dead{box-shadow:0 0 0 3px var(--line)}#mods .mod.dead .pic{filter:grayscale(.85) brightness(.68)}#mods:not(.list) .mod.dead::before{content:"Hidden";background:var(--warn)}
+.duels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px;align-items:start}.duel{background:var(--card);border-radius:12px;overflow:hidden}.duel .top{display:flex;align-items:center;gap:12px;background:var(--pop);color:var(--ink);padding-right:14px}.duel .top .pic{width:64px;height:58px;font-size:18px}.duel .top>div:last-child{padding:7px 0;min-width:0}.duel b{font-weight:650;line-height:1.25;overflow-wrap:anywhere}.duel small{display:block;font-size:13.5px}.duel li{display:flex;align-items:center;padding-right:8px}.duel .txt{padding:8px 10px 8px 14px;gap:1px}.duel .txt small{color:var(--soft)}#now .duel ul{gap:0}.duel li+li{border-top:1px solid color-mix(in oklab,var(--line) 60%,transparent)}
+progress{appearance:none;border:0;width:100%;height:8px;border-radius:5px;overflow:hidden;background:color-mix(in oklab,currentColor 18%,transparent);display:block;margin-top:7px;color:inherit}progress::-webkit-progress-bar{background:none}progress::-webkit-progress-value{background:var(--pop)}progress::-moz-progress-bar{background:var(--pop)}
+progress:indeterminate{background:linear-gradient(90deg,transparent,var(--pop),transparent) 0/45% 100% no-repeat color-mix(in oklab,currentColor 18%,transparent);animation:busy 1.3s ease-in-out infinite alternate}@keyframes busy{to{background-position:100%}}progress:indeterminate::-moz-progress-bar{background:none}
+/* what is waiting or running */
+#foot{position:fixed;z-index:10;left:50%;bottom:20px;transform:translateX(-50%);width:min(680px,calc(100vw - 24px));display:grid;grid-template-columns:minmax(0,1fr);gap:8px;--pop:oklch(.56 .12 var(--a))}
+#dock{background:var(--text);color:var(--ink);border-radius:20px;padding:12px 12px 12px 22px;display:flex;gap:10px;align-items:center;box-shadow:0 14px 40px #0009;animation:rise .18s ease-out}@keyframes rise{from{transform:translateY(20px);opacity:0}}
+#foot div>div{flex:1;min-width:0}#foot b{font-weight:650;font-size:16px;overflow-wrap:anywhere}#foot small{display:block;font-size:14px;color:oklch(.42 .04 var(--h))}#foot .btn:not(.flat){background:var(--bg);color:var(--text)}#foot .bad{background:#ffdcd8}
+#say{position:fixed;top:74px;right:18px;z-index:30;max-width:min(420px,calc(100vw - 36px));background:var(--text);color:var(--ink);border-radius:var(--r);padding:12px 18px;font-weight:500;box-shadow:0 10px 34px #000a;animation:drop .16s ease-out}#say.bad{background:#ffdcd8;color:#5c1720}@keyframes drop{from{transform:translateY(-12px);opacity:0}}
+body.drag::after{content:"Drop it to add this mod";position:fixed;inset:14px;z-index:40;border:3px dashed var(--pop);border-radius:24px;background:color-mix(in oklab,var(--bg) 90%,transparent);display:grid;place-items:center;font-size:28px;font-weight:700;pointer-events:none}
+dialog{border:0;background:var(--card);color:inherit;padding:0;margin:0 0 0 auto;width:min(480px,100vw);height:100dvh;max-height:none;max-width:none;box-shadow:-18px 0 50px #0009}dialog[open]{animation:slide .17s ease-out}@keyframes slide{from{transform:translateX(50px);opacity:0}}dialog::backdrop{background:#0008}
+dialog>.pic{width:100%;height:230px;font-size:60px}dialog form,.choose{padding:20px 22px 28px;display:grid;gap:15px}dialog h2{font-size:25px;line-height:1.15;overflow-wrap:anywhere;padding-right:40px}dialog .seg{background:var(--bg)}dialog .seg button{flex:1}
+.f{display:grid;gap:5px;color:var(--soft);font-size:14px}.f input,.f textarea,.f select{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 13px;color:var(--text);font-size:16px;width:100%}.f textarea{min-height:80px;resize:vertical}
+.picker{display:grid;gap:10px}.picks{max-height:44vh;overflow:auto;background:var(--bg);border-radius:12px}.pick{display:flex;gap:12px;align-items:center;padding:11px 13px;cursor:pointer;overflow-wrap:anywhere}.pick+.pick{border-top:1px solid var(--card)}.pick input{width:21px;height:21px;flex:none;accent-color:var(--pop)}.pick span{min-width:0}.pick small{display:block;color:var(--soft)}
+#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:22px 16px;padding:0 var(--side) 170px}
+.tile{display:block;border-radius:14px;width:100%;text-align:left;align-self:start}.tile .art{position:relative;display:block}.tile .pic{width:100%;aspect-ratio:1;border-radius:14px;font-size:44px;transition:transform .14s}.tile:hover .pic{transform:translateY(-4px)}
+.tile b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;line-height:1.28;margin:10px 0 2px}.tile small{color:var(--soft);font-size:13.5px}.tile .chip{position:absolute;left:8px;bottom:8px;background:var(--text);color:var(--ink)}
+.choose a{display:flex;gap:13px;align-items:center;padding:7px;border-radius:12px;font-weight:600}.choose a:hover{background:var(--over)}.choose .pic{width:52px;height:52px;border-radius:10px;font-size:17px}.choose small{display:block;color:var(--soft);font-weight:400}
+.two{display:grid;grid-template-columns:110px 1fr;gap:12px}.acts{display:flex;gap:10px;flex-wrap:wrap}.x{position:absolute;top:12px;right:12px;background:var(--bg);border-radius:50%;width:44px;height:44px;font-size:22px;line-height:1}
+details{color:var(--soft);font-size:14px}details code{display:block;overflow-wrap:anywhere;font-size:13px;padding:2px 0}.danger{color:#ffb3b6;min-height:44px;text-align:left}
+@media(max-width:1330px){#mods{--cols:4}#mods>.s4{grid-column:1/-1}}@media(max-width:1060px){#mods{--cols:3}#mods>.s3{grid-column:1/-1}}
+@media(max-width:820px){:root{--side:16px}#top{padding-block:12px 22px;gap:6px}.pill,#ps4{height:44px;padding:0 14px;border-radius:22px;font-size:14px}#ps4{padding-right:2px;gap:7px;font-size:0}#again{width:36px;height:36px}
+ #tabs{flex:1;gap:6px;overflow-x:auto;scrollbar-width:none}#to-settings{flex:none;width:44px;padding:0;display:grid;place-items:center}#to-settings span{position:absolute;clip-path:inset(50%)}#to-settings svg{display:block}
+ .hero{min-height:290px;padding:78px 16px 14px;flex-wrap:wrap;gap:12px}.hero.slim{min-height:240px}.games{order:-1;margin-left:auto}.games .pic,.games button{width:48px;height:48px}.games button{width:auto}.games [aria-current] .pic{width:58px;height:58px}.name{flex:1 1 100%}
+ .pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:12px -16px 0;padding:0 16px}.pills>*{flex:none}
+ .bar{padding-bottom:14px;gap:8px}.bar input[type=search]{flex:1 1 150px}.bar .seg{order:3;overflow-x:auto;scrollbar-width:none}.bar .seg button{padding:0 12px}#sort{order:4;flex:1;min-width:0}
+ #mods{display:flex;flex-direction:column;gap:18px}#mods.list{gap:10px}#mods>section{display:flex;flex-direction:column}.mod:not(.pack),.list .mod:not(.pack){display:grid;grid-template-columns:104px minmax(0,1fr) auto}.list .mod:not(.pack){grid-template-columns:38px 76px minmax(0,1fr) auto}
+ .mod .pic,.list .mod .pic{width:100%;height:auto;min-height:88px;align-self:stretch;font-size:22px}.mod img.pic{contain:size}.mod>.sw{position:static;grid-area:1/3}.list .mod>.sw{grid-area:1/4}.mod:not(.pack)>.pic,.mod>.grip{grid-row:1/span 2}.mod:not(.pack)>.win{grid-column:2/-1;justify-self:start;margin:0 0 12px 14px}.list .mod:not(.pack)>.win{grid-column:3/-1}
+ .head{flex-direction:row;align-items:center;flex-wrap:wrap}.head .pic,.list .head .pic{width:104px}.list .head .pic{width:76px}.head .txt{flex:1 1 150px}.head>.btn,.list .head>.btn{margin:0 12px 12px auto;padding:0 14px}.grip{width:38px}.about{-webkit-line-clamp:1}
+ #now{padding:10px 12px 12px}#now ul{grid-template-columns:minmax(0,1fr)}.pairs li{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}.pairs span{grid-area:2/1;justify-self:start}.pairs .lost{grid-area:3/1}.pairs .btn{grid-area:1/2/4/3}
+ #wall{grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:16px 12px}.tile b{font-size:14px;margin-top:8px}
+ #foot{bottom:12px}#dock{padding-left:16px;gap:8px}#foot .btn{padding:0 14px}#foot small{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#foot b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header id="top"><nav id="tabs"><a class="pill" id="to-games" href="#games">PS4 games</a><a class="pill" id="to-mods" href="#">PS4 mods</a><a class="pill" id="to-ps5" href="#ps5">PS5 mods</a></nav><button class="pill" id="to-settings"><span>Settings</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7M12 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4M8 12a2 2 0 1 1 0 4 2 2 0 0 1 0-4"/></svg></button>
+<div id="ps4"><span id="ps4-text">Looking for the PS4…</span><button id="again" aria-label="Check the PS4 again" title="Check again"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-2-4.7M15 2v3.6h-3.6"/></svg></button></div></header>
+<main id="main"></main><div id="foot"><div id="dock" hidden></div></div>
+<div id="say" role="status" hidden></div><dialog id="more"></dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const h=(tag,props={},...kids)=>{const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(props)){if(v==null||v===false)continue;
+    if(k.startsWith('on'))e[k]=v;else if(k==='class')e.className=v;else e.setAttribute(k,v===true?'':v)}
+  e.append(...kids.flat().filter(k=>k!=null&&k!==false&&k!==''));return e};
+let S={games:[]},ps4={},tid=null,find='',view='all',job=null,sayT;
+let sort='kind',shut=new Set();
+try{sort=localStorage.sort||sort;shut=new Set(JSON.parse(localStorage.shut||'[]'))}catch{}
+const KINDS={A:'Armor & outfits',H:'Hair & faces',W:'Weapons',C:'Characters',B:'Buddies',M:'Monsters',G:'Gameplay',U:'Menus & text',S:'Sound',V:'Effects',X:'World',O:'Other'};
+const SORTS={kind:'Sort: type',name:'Sort: name',new:'Sort: newest',mine:'Sort: my order'};
+// Address: "" = the PS4 game you had open last, "#CUSA12345" that game, "#ps5/PPSA12345" a PS5 game.
+let place='mods';
+function here(){const [t,p]=location.hash.slice(1).split('/');if(t==='games'){place='games';tid=null;return}if(t==='ps5'){place='ps5';tid=p||null;return}place='mods';tid=t||null}
+addEventListener('hashchange',()=>{here();find='';view='all';if($('#more').open)$('#more').close();draw();scrollTo(0,0);auto();if(place==='games')loadW()});
+const go=(t,p='')=>{location.hash=t?t+(p?'/'+p:''):''};
+const last=k=>{try{return localStorage[k]}catch{}};
+function G(){if(place!=='mods')return null;const all=S.all||[];if(tid)return all.find(g=>g.tid===tid);
+  return all.find(g=>g.tid===last('lastMods'))||all.find(g=>g.mods.length)||all[0]}
+function merge(){S.all=S.games.slice().sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true}))}
+const same=(a,b)=>!!a&&a.length===b.length&&a.every((x,i)=>x===b[i]);
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const size=b=>b<1e6?Math.max(1,Math.round(b/1e3))+' KB':b<1e9?(b/1e6).toFixed(b<1e7?1:0)+' MB':(b/1e9).toFixed(1)+' GB';
+function say(t,bad){clearTimeout(sayT);const s=$('#say');s.hidden=true;void s.offsetWidth;s.textContent=t;s.className=bad?'bad':'';s.hidden=false;sayT=setTimeout(()=>{s.hidden=true},bad?9000:3500)}
+async function api(url,body,raw){let r;
+  try{r=await fetch(url,body===undefined?{}:{method:'POST',headers:{'X-ModShuttle':'1'},body:raw?body:JSON.stringify(body)})}
+  catch{throw Error('The page lost its server. Is it still running?')}
+  const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function act(fn,quiet){try{const r=await fn();if(r?.message&&!quiet)say(r.message);await load();return true}
+  catch(e){say(e.message,1);await load().catch(()=>{});return false}}
+
+// The list changes on screen at once; saving follows, in order, behind it.
+let chain=Promise.resolve(),waiting=0;
+function choose(g){const body={tid:g.tid,order:g.mods.map(m=>m.name),on:g.on.slice()};waiting++;
+  chain=chain.then(()=>api('/api/choose',body)).catch(e=>say(e.message,1)).then(()=>{waiting--;if(!waiting)return load().catch(()=>{})})}
+async function load(){const s=await api('/api/state');if(waiting)return;S=s;merge();draw();auto()}
+// A PC download put in the folder by hand is converted by itself, once per visit.
+const tried=new Set();
+async function convert(g,m,anyway,only){if(job)return;tried.add(g.tid+m.name);job={text:'Converting '+(only?plural(only.length,'version')+' of ':'')+m.name,done:0,total:0,note:'Your download is kept'};dock();
+  let r,bad;try{r=await api('/api/convert',{tid:g.tid,name:m.name,anyway:!!anyway,...(only&&{only})})}catch(e){bad=e.message}job=null;say(bad||r.message,!!bad||/not converted|can't work/.test(r?.message));await load().catch(()=>{});dock();if(!only&&anyway!==undefined)openPack(g.tid,m.name)}
+async function getNames(g,m){if(job)return;job={text:'Getting the list of file names',done:0,total:0,note:'Once per game'};dock();let bad;
+  try{say((await api('/api/names',{tid:g.tid})).message)}catch(e){bad=e.message}job=null;dock();if(bad)return say(bad,1);await load().catch(()=>{});return convert(g,m)}
+function openPack(t,name){const g=G(),m=g?.tid===t&&g.mods.find(m=>m.name===name&&m.choose);if(m)more(g,m)}
+function auto(){const g=place==='mods'?G():null,m=!job&&g?.mods.find(m=>m.convert&&!tried.has(g.tid+m.name));if(m)convert(g,m)}
+async function ask(){$('#ps4').className='';$('#ps4-text').textContent='Looking for the PS4…';
+  try{ps4=await api('/api/ps4');await load()}catch(e){ps4={up:false,problem:e.message}}drawPs4();dock();if(place==='games')loadW()}
+function drawPs4(){$('#ps4').className=ps4.up?'linked':'lost';$('#ps4-text').textContent=ps4.up?'PS4 connected':'PS4 not reachable';if(!S.ps4&&!ps4.up)$('#ps4-text').textContent='No PS4 yet';$('#ps4').title=ps4.up?'':ps4.problem}
+
+const hue=t=>[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+function pic(src,name,cls='pic'){if(src)return h('img',{class:cls,src,alt:'',draggable:'false',loading:cls==='pic'?'lazy':null,onerror:e=>e.target.replaceWith(pic('',name,cls))});
+  const a=hue(name),i=name.replace(/[^\p{L}\p{N} ]/gu,' ').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+  return h('div',{class:cls,'aria-hidden':'true',style:`background:radial-gradient(circle at 78% 12%,hsl(${a} 48% 47%),transparent 62%),linear-gradient(135deg,hsl(${(a+45)%360} 38% 31%),hsl(${(a+320)%360} 36% 17%))`},cls==='bg'?'':i)}
+const cover=g=>g.ps5art?(g.icon?`/ps5art/${g.tid}/icon`:''):art(g,'_cover',g.cover),back=g=>g.ps5art?(g.pic?`/ps5art/${g.tid}/pic`:''):art(g,'_hero',g.hero);
+const art=(g,name,when)=>when?`/art/${g.tid}/${encodeURIComponent(name)}?${when}`:'';
+
+function pill(g,name,list){
+  const now=name===null?!g.on.length:!!list.length&&same(list.slice().sort(),g.on.slice().sort());
+  const use=()=>{if(name===null){g.on=[];choose(g);draw()}else act(()=>api('/api/profile',{tid:g.tid,action:'use',name}),1)};
+  const drop=e=>{e.stopPropagation();if(confirm(`Remove the profile "${name}"? Its mods stay.`))act(()=>api('/api/profile',{tid:g.tid,action:'delete',name}))};
+  return h('button',{class:'pill','aria-pressed':String(now),onclick:use},name??'Original game',
+    name!==null&&h('i',{role:'button',tabindex:'0','aria-label':'Remove profile '+name,onclick:drop,onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();drop(e)}}},'×'))}
+// ---- the look: two hues from the game's own picture, kept so the next visit starts in colour
+const hues={};
+function paint(g,img){const set=v=>{const s=document.documentElement.style;v?(s.setProperty('--h',v[0]),s.setProperty('--a',v[1])):(s.removeProperty('--h'),s.removeProperty('--a'))};
+  if(!g){set();return}const id='hue2:'+g.tid;try{hues[id]??=JSON.parse(localStorage[id]||'null')}catch{}set(hues[id]);
+  if(img?.tagName!=='IMG')return;const read=()=>{try{const v=twoHues(img);if(v){hues[id]=v;try{localStorage[id]=JSON.stringify(v)}catch{}if(img.isConnected)set(v)}}catch{}};
+  img.complete&&img.naturalWidth?read():img.addEventListener('load',read,{once:true})}
+function twoHues(img){const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,40,40);
+  const px=x.getImageData(0,0,40,40).data,dark=Array(24).fill(0),lit=Array(24).fill(0),lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+  for(let i=0;i<px.length;i+=4){const r=lin(px[i]),g=lin(px[i+1]),b=lin(px[i+2]),l=Math.cbrt(.4122*r+.5363*g+.0815*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),s=Math.cbrt(.0883*r+.2817*g+.63*b);
+    const L=.2105*l+.7936*m-.0041*s,A=1.978*l-2.4286*m+.4506*s,B=.0259*l+.7828*m-.8087*s,C=Math.hypot(A,B),k=Math.floor((Math.atan2(B,A)*180/Math.PI+360)%360/15);
+    if(C>.02){dark[k]+=C*(1-L);lit[k]+=C*C*L}}
+  const top=(a,ok=()=>true)=>{let best=-1;a.forEach((v,i)=>{if(v>0&&ok(i)&&(best<0||v>a[best]))best=i});return best},far=(a,b)=>Math.min(Math.abs(a-b),24-Math.abs(a-b));
+  const h=top(dark);if(h<0)return null;let a=top(lit,i=>far(i,h)>=3);if(a<0||lit[a]<.04*Math.max(...lit))a=(h+10)%24;return [h*15+7,a*15+7]}
+
+// ---- Settings, and a new PS4 game
+const X=d=>h('button',{type:'button',class:'x','aria-label':'Close',onclick:()=>d.close()},'×');
+const field=(label,value,hint,more={})=>{const i=h('input',{value:value??'',spellcheck:'false',autocomplete:'off',...more});return {i,el:h('label',{class:'f'},label,i,hint&&h('small',{},hint))}};
+async function settings(){let v;try{v=await api('/api/settings')}catch(e){return say(e.message,1)}
+  const d=$('#more'),f={ps4:field('PS4 address',v.ps4,'Looks like 192.168.1.20. On the PS4: Settings, Network, View Connection Status. Empty = no PS4.'),
+    ps5:field('PS5 address',v.ps5,'Looks like 192.168.1.21. Empty = no PS5.'),
+    ps5_games:field('Folder with your unpacked PS5 games',v.ps5_games,'Your own dumps, one folder per game. ModShuttle only reads them.'),
+    mods:field('Folder for your mods',v.mods,'Here ModShuttle keeps every mod. Changing it does not move the mods you already have.'),
+    ps4_port:field('PS4 FTP port',v.ps4_port,'GoldHEN uses 2121.',{inputmode:'numeric'}),
+    engine:field('ps5upload\'s address',v.engine,'Leave it alone when ps5upload runs on this computer.'),
+    stage:field('Shared folder',v.stage,'Only when ps5upload runs in a container: a folder both can open.'),stage_seen:field('That folder inside the container',v.stage_seen)};
+  const save=async e=>{e.preventDefault();try{say((await api('/api/settings',Object.fromEntries(Object.entries(f).map(([k,x])=>[k,x.i.value])))).message);d.close();F=W=null;N={};await load();if(S.folder)await loadF();ask()}catch(e){say(e.message,1)}};
+  d.replaceChildren(X(d),h('form',{onsubmit:save},h('h2',{},'Settings'),f.ps4.el,f.ps5.el,f.ps5_games.el,f.mods.el,h('details',{},h('summary',{},'More'),h('div',{class:'picker'},f.ps4_port.el,f.engine.el,f.stage.el,f.stage_seen.el)),
+    h('div',{class:'acts'},h('button',{class:'btn'},'Save')),h('small',{},'ModShuttle '+(S.version||''))));if(!d.open)d.showModal()}
+const added=async(t,title)=>{try{say((await api('/api/add-game',{tid:t,title})).message);if($('#more').open)$('#more').close();await load();go(t);ask()}catch(e){say(e.message,1)}};
+function addGame(t=''){const d=$('#more'),id=field('Title ID',t,'CUSA and 5 digits. On the PS4: Options on the game, then Information.',{placeholder:'CUSA12345'}),name=field('Name','');
+  d.replaceChildren(X(d),h('form',{onsubmit:e=>{e.preventDefault();added(id.i.value.trim().toUpperCase(),name.i.value)}},h('h2',{},'Add a PS4 game'),h('small',{},'Use the ID of the copy on your own PS4: every region has another one, and mods only load for the right ID.'),id.el,name.el,h('div',{class:'acts'},h('button',{class:'btn'},'Add'))));if(!d.open)d.showModal();(t?name:id).i.focus()}
+
+// ---- Every game on the PS4, as covers. Without the PS4: the games that were added.
+let W=null,reading=false,wall='all';
+async function loadW(){if(reading||!S.ps4)return;reading=true;try{W=await api('/api/ps4-games')}catch(e){W={games:W?.games||[],problem:e.message}}reading=false;if(place==='games')draw()}
+function gamesView(){paint();const mine=new Map((S.all||[]).map(g=>[g.tid,g])),on=new Map((W?.games||[]).map(g=>[g.tid,g]));
+  const all=[...new Set([...mine.keys(),...on.keys()])].map(t=>({tid:t,g:mine.get(t),there:on.has(t),title:mine.get(t)?.title||on.get(t)?.title||''})).sort((a,b)=>!a.title-!b.title||a.title.localeCompare(b.title,undefined,{numeric:true}));
+  const sets={all:['All',()=>true],mods:['With mods',x=>x.g?.mods.length>0]},shown=()=>all.filter(x=>sets[wall][1](x)&&(x.title+' '+x.tid).toLowerCase().includes(find.toLowerCase()));
+  const tile=x=>{const n=x.g?.mods.length||0,live=x.g?.on.length||0,name=x.title||'Name unknown',known=W&&!W.problem;
+    const src=x.g&&cover(x.g)||(x.there?`/ps4art/${x.tid}`:''),note=[known&&!x.there&&'Not on this PS4',n?plural(n,'mod'):x.title?'No mods yet':x.tid].filter(Boolean).join('. ');
+    return h(x.g?'a':'button',{class:'tile',...(x.g?{href:'#'+x.tid}:{onclick:e=>{if(!x.title)return addGame(x.tid);e.currentTarget.disabled=true;added(x.tid,x.title)}})},h('span',{class:'art'},pic(src,name),live>0&&h('span',{class:'chip'},plural(live,'mod')+' on')),h('b',{},name),h('small',{},note))};
+  const fill=()=>$('#wall').replaceChildren(...(shown().length?shown().map(tile):[h('div',{class:'empty'},h('b',{},!W&&S.ps4?'Reading the games on your PS4…':all.length?'Nothing matches':!S.ps4?'Which PS4 is yours?':'No games found'),!S.ps4?h('button',{class:'btn',onclick:settings},'Settings'):!W?'The first time takes a moment.':all.length?'Try another word or filter.':'')]));
+  $('#main').replaceChildren(h('section',{class:'hero slim'},h('div',{class:'name'},h('h1',{},'PS4 games'),h('p',{},'Choose a game to put mods on it.'))),
+    h('div',{class:'bar'},h('input',{type:'search',id:'find',placeholder:'Search games','aria-label':'Search games',value:find,oninput:e=>{find=e.target.value;fill()}}),
+      h('div',{class:'seg'},Object.entries(sets).map(([k,[t,f]])=>h('button',{'aria-pressed':String(wall===k),onclick:()=>{wall=k;draw()}},`${t} ${all.filter(f).length}`))),h('button',{class:'btn flat',onclick:()=>addGame()},'Not in the list?')),
+    ...(W?.problem?[h('p',{class:'hint'},W.problem+' Until then you see the games you added before.')]:[]),h('div',{id:'wall'}));fill()}
+
+// ---- Mods
+// Its wide picture; without one, its cover out of focus.
+const shot=g=>{const src=back(g),soft=()=>cover(g)?pic(cover(g),g.title,'bg soft'):pic('',g.title,'bg');if(!src)return soft();
+  const i=pic(src,g.title,'bg');i.onerror=()=>{const s=soft();i.replaceWith(s);paint(g,s)};return i};
+// A mod without its own picture borrows a piece of the game's.
+function modPic(g,name,when){const src=art(g,name,when);if(src||!back(g))return pic(src,name);const n=hue(name);
+  return h('div',{class:'pic','aria-hidden':'true',style:`background:linear-gradient(oklch(.5 .1 var(--h)/.42),oklch(.3 .06 var(--h)/.5)),url("${back(g)}") ${n%101}% ${n*7%80}%/auto 260%`})}
+function modsView(g){
+  const save=()=>{const n=prompt('Name for this set of mods:');if(n)act(()=>api('/api/profile',{tid:g.tid,action:'save',name:n}))};
+  const near=(S.all||[]).filter(x=>x.mods.length&&x!==g).slice(0,3),img=shot(g);paint(g,img);
+  $('#main').replaceChildren(
+    h('section',{class:'hero'},img,h('div',{class:'name'},h('h1',{},g.title),
+      h('p',{},[g.mods.length>0?`${g.on.length} of ${plural(g.mods.length,'mod')} on`:'No mods yet'].filter(Boolean).join('. ')),
+      h('div',{class:'pills'},g.mods.length>0&&[pill(g,null),Object.entries(g.profiles).map(([n,l])=>pill(g,n,l)),g.on.length>0&&h('button',{class:'pill',onclick:save},'Save this set')].flat(2),
+        g.applied?.length>0&&h('button',{class:'pill',onclick:()=>undoAll(g)},'Undo all mods'))),
+      h('nav',{class:'games','aria-label':'Your games with mods'},h('a',{href:'#'+g.tid,'aria-current':'true','aria-label':g.title},pic(cover(g),g.title)),near.map(x=>h('a',{href:'#'+x.tid,'aria-label':x.title,title:x.title},pic(cover(x),x.title))),
+        h('button',{onclick:()=>go('games')},'Other game'))),
+    h('div',{class:'bar'},h('input',{type:'search',id:'find',placeholder:'Search mods','aria-label':'Search mods',value:find,oninput:e=>{find=e.target.value;rows()}}),
+      h('div',{class:'seg'},[['all','All'],['on','On'],['off','Off']].map(([k,t])=>h('button',{'aria-pressed':String(view===k),onclick:()=>{view=k;draw()}},t))),
+      h('select',{id:'sort','aria-label':'Sort mods',onchange:e=>{sort=e.target.value;try{localStorage.sort=sort}catch{}draw()}},Object.entries(SORTS).map(([k,t])=>h('option',{value:k,selected:k===sort},t))),
+      h('label',{class:'btn'},'Add a mod',h('input',{type:'file',accept:'.zip,.rar,.7z',multiple:true,'aria-label':'Add a mod',onchange:e=>add([...e.target.files])}))),
+    ...(sort==='mine'&&g.mods.length>1?[h('p',{class:'hint'},'Drag to change the order. If two mods change the same thing, the lower one wins.')]:[]),
+    h('section',{id:'now','aria-label':'On now'}),h('div',{id:'mods',class:sort==='mine'?'list':null}));
+  rows()}
+
+// ---- PS5 mods: PC mods beside a game that runs as an unpacked folder. One line on top always says what to do next.
+let F=null,N={},nT,asked=new Set(),jobSeen=null;
+const pf=()=>{const all=F?.games||[];return all.find(g=>g.tid===tid)||all.find(g=>g.tid===last('lastPs5'))||all.find(g=>g.mods.length)||all[0]};
+async function loadF(){F=await api('/api/ps5-mods');F.games=F.games.filter(g=>!g.hidden);for(const g of F.games)g.ps5art=true;if(place==='ps5')ps5View()}
+function ps5View(){document.title='PS5 mods';const g=pf();
+  if(!g){paint();$('#main').replaceChildren(h('section',{class:'hero slim'},h('div',{class:'name'},h('h1',{},'PS5 mods'))),h('div',{class:'hint'},h('div',{class:'empty'},h('b',{},!S.folder?'No PS5 yet':F?'No game that can take these mods':'Reading your PS5 games…'),!S.folder?h('p',{},'Enter its address and the folder with your unpacked games. ',h('button',{class:'btn',onclick:settings},'Settings')):F&&'It has to be your own dump, unpacked, of a game made with Unreal Engine 4.')));if(!F&&S.folder)loadF().catch(e=>say(e.message,1));return}
+  try{localStorage.lastPs5=g.tid}catch{}
+  const img=shot(g),near=F.games.filter(x=>x!==g);paint(g,img);if(N.tid!==g.tid)N={tid:g.tid};
+  $('#main').replaceChildren(h('section',{class:'hero'},img,h('div',{class:'name'},h('h1',{},g.title),h('p',{},'PC mods on the PS5. The game itself is never changed.'+(g.twin?` This is ${g.tid} (you have two editions).`:''))),
+      near.length>0&&h('nav',{class:'games','aria-label':'Other PS5 games'},h('a',{href:'#ps5/'+g.tid,'aria-current':'true','aria-label':g.title},pic(cover(g),g.title)),near.slice(0,3).map(x=>h('a',{href:'#ps5/'+x.tid,title:x.title,'aria-label':x.title},pic(cover(x),x.title))),near.length>3&&h('button',{onclick:pickPs5},'Other game'))),
+    h('section',{id:'step',role:'status'}),
+    ...(g.bad?.length>0?[h('p',{class:'hint'},'Part of this game\'s copy on this computer can\'t be read, so what matches may be incomplete: '+g.bad.join('; '))]:[]),
+    h('div',{class:'bar'},...(g.mods.length?[h('input',{type:'search',id:'findF',placeholder:`Search ${plural(g.mods.length,'mod')}`,'aria-label':'Search mods',value:find,oninput:e=>{find=e.target.value;rowsF()}}),
+      h('div',{class:'seg'},[['all','All'],['on','On'],['off','Off']].map(([k,t])=>h('button',{'aria-pressed':String(view===k),onclick:e=>{view=k;for(const b of e.target.parentNode.children)b.setAttribute('aria-pressed',String(b===e.target));rowsF()}},t))),
+      h('select',{id:'sort','aria-label':'Sort mods',onchange:e=>{sort=e.target.value;try{localStorage.sort=sort}catch{}rowsF()}},Object.entries(SORTS).map(([k,t])=>h('option',{value:k,selected:k===sort},t)))]:[h('h2',{style:'flex:1'},'No mods yet')]),addBtn('Add a mod')),
+    h('section',{id:'now','aria-label':'On now'}),h('div',{id:'mods',style:'padding-bottom:26px'}),
+    ...(g.mods.length?[h('p',{class:'hint'},h('button',{class:'btn flat',id:'report',onclick:()=>reportF(pf())},'Something wrong? Copy a report'))]:[]),
+    h('details',{class:'help',open:!g.mods.length},h('summary',{},'Which mods can I use?'),h('ul',{},h('li',{},'The download needs three files with the same name: .pak, .ucas and .utoc. This page checks that for you.'),h('li',{},'Mods for "Reloaded II" can\'t work: that is a Windows program.'),
+      h('li',{},'Text, small gameplay changes and outfits. Pictures are converted for the PS5 by themselves when you add the mod.'),h('li',{},'If the game hangs or looks wrong: close it, press "Take all off", start it again.'))));
+  rowsF();step();followF()}
+const addBtn=t=>h('label',{class:'btn'},t,h('input',{type:'file',accept:'.zip,.rar,.7z',multiple:true,'aria-label':t,onchange:e=>add([...e.target.files])}));
+function pickPs5(){const d=$('#more');d.replaceChildren(h('div',{class:'choose'},h('h2',{},'Mods for which PS5 game?'),F.games.map(g=>h('a',{href:'#ps5/'+g.tid,onclick:()=>d.close()},pic(cover(g),g.title),h('span',{},g.title,h('small',{},g.mods.length?plural(g.mods.length,'mod'):'No mods yet'))))),h('button',{class:'x','aria-label':'Close',onclick:()=>d.close()},'×'));d.showModal()}
+async function doF(what){const g=pf();try{await chain;await api('/api/ps5-mods-do',{tid:g.tid,what})}catch(e){asked.delete(g.tid);say(e.message,1)}followF()}
+// The four steps, always all in sight. The button is always there too; a missed step is said, not hidden.
+const STEPS=g=>{const live=N.on||[],odd=live.includes('?'),done=g.on.length>0&&!odd&&same(live,g.on),run=!!N.running;return [
+  [g.on.length>0,g.mods.length&&!g.on.length?'Switch on a mod in the list below':'Add a mod','Choose the download. It goes to the right game and is switched on by itself.'],
+  [done||!!N.listed,'Start the game, once',run&&!N.listed?'It runs. I am reading its file list…':'The PS5 only shows a game\'s files while it runs. I read the list by myself, this turns to ✓, and you never have to do it again.'],
+  [done||!!N.listed&&!run,'Close the game','PS button, then Options on the game, then Close game. A mod can\'t go on while it runs.'],
+  [done,'Press "Put on the PS5"','After that, start the game and have a look.']]};
+function missed(g){const s=STEPS(g),i=s.findIndex(x=>!x[0]);if(!N.up)return 'Turn on the PS5 first.';if(i<0||i===3)return '';return `You missed step ${i+1}: ${s[i][1]}.`+(i===1&&N.running?' It is running, wait until this step has a ✓.':'')}
+function tryOn(){const g=pf(),no=missed(g);if(!no)return doF('on');say(no,1);const li=$('#steps .now');if(li)li.animate([{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'none'}],{duration:130,iterations:3})}
+function step(){const el=$('#step'),g=pf();if(!el||!g)return;const j=N.job||{},live=N.on||[],odd=live.includes('?'),btn=(t,f,flat)=>h('button',{class:'btn'+(flat?' flat':''),onclick:f},t);
+  const show=(title,text,...more)=>{el.className='';el.replaceChildren(h('div',{},h('b',{},title),text&&h('p',{},text),more.includes('bar')&&h('progress',{})),...more.filter(x=>x&&x!=='bar'))};
+  const off=(live.length>0||odd)&&!N.running&&!N.strange&&btn('Take all off',()=>doF('off'),1),again=N.running&&N.listed&&btn('Read the file list again',()=>doF('list'),1);
+  if(j.state==='working')return show(j.what==='list'?'Reading the game\'s file list':j.what==='on'?'Putting the mods on the PS5':'Taking the mods off',(j.text||'')+(j.what==='list'?'':'. Don\'t start the game yet'),'bar');
+  if(N.up===undefined)return show('Looking for the PS5…');
+  if(!N.up){show('Turn on the PS5',N.problem);el.className='bad';return}
+  if(N.strange){show('Something else is laid over this game','I don\'t touch it, because this page did not put it there: '+N.strange.join(', '));el.className='bad';return}
+  const st=STEPS(g),cur=st.findIndex(x=>!x[0]),rest=!g.on.length&&live.length>0,play=(N.playing||[]).filter(x=>x.tid!==g.tid);
+  el.className='';el.replaceChildren(h('div',{},h('b',{},cur<0?(g.on.length===1?'Your mod is on the PS5':`Your ${g.on.length} mods are on the PS5`):rest?'Take the mods off':`Step ${cur+1}: ${st[cur][1]}`),
+      h('p',{},cur<0?(N.running?'The game is running. Have a look!':'Start the game and have a look.')+' Want another mod? Press Add another mod, then Put on the PS5. The steps with a ✓ stay done'+(N.running?', only close the game first.':'.'):rest?(N.running?'Close the game first.':'Nothing is switched on in the list, but there is still a mod on the PS5.'):st[cur][2])),
+    ...[g.on.length>0&&cur>=0&&btn('Put on the PS5',tryOn),cur<0&&addBtn('Add another mod'),off,again,j.state==='failed'&&j.what==='list'&&!N.listed&&btn('Read the file list again',()=>doF('list'),1)].filter(Boolean),
+    h('ol',{id:'steps'},st.map(([ok,t],i)=>h('li',{class:ok?'ok':i===cur?'now':null},h('i',{'aria-hidden':'true'},ok?'✓':String(i+1)),t,ok&&h('span',{class:'sr'},' (done)')))),
+    h('p',{class:'seen'},'PS5 connected. '+(N.running?'This game is running.':play.length?'Running now: '+play.map(x=>x.title===x.tid?x.tid:`${x.title} (${x.tid})`).join(', ')+'.':'No game is running.')+(odd?' There is a mod on it that this page did not put there; "Put on the PS5" replaces it.':'')))}
+async function followF(){clearTimeout(nT);const g=pf();if(place!=='ps5'||!g)return;const before=JSON.stringify([N.on,N.up]);
+  try{const n=await api('/api/ps5-mods-now?tid='+g.tid);if(place!=='ps5'||pf()!==g)return;N={tid:g.tid,...n}}catch(e){N={tid:g.tid,up:false,problem:e.message}}
+  const j=N.job||{};if(j.id&&j.id!==jobSeen){if(jobSeen!==null||Date.now()/1000-j.id<20)say(j.state==='failed'?j.why:j.text,j.state==='failed');jobSeen=j.id}else jobSeen??=0;
+  if(N.other&&j.state!=='working'&&!(N.on||[]).length){const to=N.other;clearTimeout(nT);if(!asked.has('move'+g.tid)){asked.add('move'+g.tid);
+    try{if(g.mods.length)await api('/api/ps5-mods-move',{tid:g.tid,to});await loadF();say('You have two editions of this game. I switched to the one on your PS5'+(g.mods.length?', and moved your mods along':''));return go('ps5',to)}catch(e){say(e.message,1)}}}
+  if(before!==JSON.stringify([N.on,N.up]))rowsF();step();
+  if(N.up&&N.running&&!N.listed&&j.state!=='working'&&!asked.has(g.tid)&&g.mods.length){asked.add(g.tid);return doF('list')}
+  nT=setTimeout(followF,j.state==='working'?1200:document.hidden?20000:4000)}
+function chooseF(g){const body={tid:g.tid,order:g.mods.map(m=>m.name),on:g.on=g.mods.map(m=>m.name).filter(n=>g.on.includes(n))};
+  chain=chain.then(()=>api('/api/ps5-mods-choose',body)).catch(e=>{say(e.message,1);return loadF().catch(()=>{})});rowsF();step()}
+// The Rise page's look: what is on and who wins on top, below that cards by kind. A mod's kind comes from the types of its parts, or by hand.
+const KINDS5={L:'Mod loader & menus',A:'Outfits',P:'Colors & pictures',G:'Gameplay',...Object.fromEntries(Object.entries(KINDS).filter(([k])=>!'AGO'.includes(k))),O:'Other'};
+try{if(!localStorage.seen5){localStorage.seen5=1;if(innerWidth<821)shut.add('5now')}}catch{}  // a long list on a phone starts folded
+const kind5=m=>m.kind||m.auto||'O',place5=(g,n)=>g.mods.findIndex(x=>x.name===n);
+// → {loser: {by: {winner: parts}, lost}}: per shared part only the last mod that is on counts.
+function clashes(g){const out={};for(const [who,n] of g.shared||[]){const on=who.filter(x=>g.on.includes(x)).sort((a,b)=>place5(g,a)-place5(g,b)),top=on.pop();for(const x of on){const c=out[x]??={by:{},lost:0};c.by[top]=(c.by[top]||0)+n;c.lost+=n}}return out}
+const hidden5=(m,c)=>c&&m.parts>0&&c.lost>=m.parts;
+function fold(key,title,note,redraw){const closed=shut.has(key);return h('button',{class:'sec','aria-expanded':String(!closed),onclick:()=>{closed?shut.delete(key):shut.add(key);try{localStorage.shut=JSON.stringify([...shut])}catch{}redraw()}},h('i',{},closed?'▸':'▾'),h('b',{},title),h('span',{},note))}
+function swap5(g,loser,winner){const m=g.mods.find(x=>x.name===loser);g.mods=g.mods.filter(x=>x!==m);g.mods.splice(place5(g,winner)+1,0,m);chooseF(g);say(`"${loser}" wins now`)}
+const switch5=(g,m)=>{const on=g.on.includes(m.name);return h('button',{class:'sw',role:'switch','aria-checked':String(on),'aria-label':m.name,disabled:!!m.problem||N.job?.state==='working',onclick:()=>{on?g.on.splice(g.on.indexOf(m.name),1):g.on.push(m.name);chooseF(g)}},h('i'))};
+const no5=(g,m)=>h('span',{class:'no'},'#'+(place5(g,m.name)+1));
+function nowF(g,lost){const live=N.on||[],rank=Object.keys(KINDS5),sorted=l=>l.sort((a,b)=>rank.indexOf(kind5(a))-rank.indexOf(kind5(b))||a.name.localeCompare(b.name,undefined,{numeric:true})),on=sorted(g.mods.filter(m=>g.on.includes(m.name))),out=sorted(g.mods.filter(m=>live.includes(m.name)&&!g.on.includes(m.name))),box=$('#now');if(!on.length&&!out.length)return box.replaceChildren();
+  const wins={};for(const [l,c] of Object.entries(lost))for(const [w,n] of Object.entries(c.by))(wins[w]??=[]).push([g.mods.find(m=>m.name===l),n]);
+  const line=m=>{const is=g.on.includes(m.name),sent=live.includes(m.name),dead=is&&hidden5(m,lost[m.name]);
+    return h('li',{class:is?dead?'dead':null:'out'},modPic(g,m.name,0),h('button',{class:'txt',onclick:()=>moreF(g,m)},h('b',{},m.name),h('small',{class:is===sent?null:'next'},no5(g,m),dead?' Hidden, another one wins':N.up?is?sent?' On the PS5':' Not on the PS5 yet':' Comes off next':'')),switch5(g,m))};
+  const all=Object.values(wins).flat().length,dead=on.filter(m=>hidden5(m,lost[m.name])).length,redraw=rowsF;
+  box.replaceChildren(...(all?[fold('5wins','Who wins',plural(all,'clash').replace('clashs','clashes')+(dead?`, ${dead} hidden`:''),redraw),...(shut.has('5wins')?[]:[h('div',{class:'duels'},g.mods.filter(m=>wins[m.name]).map(m=>h('section',{class:'duel'},
+      h('div',{class:'top'},modPic(g,m.name,0),h('div',{},h('b',{},m.name),h('small',{},no5(g,m),' wins over'))),
+      h('ul',{},wins[m.name].map(([l,n])=>h('li',{class:hidden5(l,lost[l.name])?'dead':null},h('button',{class:'txt',onclick:()=>moreF(g,l)},h('b',{},l.name),h('small',{},no5(g,l),hidden5(l,lost[l.name])?' Completely hidden: does nothing now':` In ${n} of its ${plural(l.parts,'part')}`)),
+        h('button',{class:'btn flat','aria-label':`Swap: let ${l.name} win over ${m.name}`,onclick:()=>swap5(g,l.name,m.name)},'Swap')))))))])]:[]),
+    fold('5now','On now',String(on.length),redraw),...(on.length?[h('div',{},h('button',{class:'btn flat',id:'alloff',disabled:N.job?.state==='working',onclick:()=>{g.on=[];chooseF(g);say('All mods are switched off in the list')}},'Switch all off'))]:[]),...(shut.has('5now')?[]:[h('ul',{class:'live'},[...on,...out].map(line))]))}
+// A redraw keeps the page where it was, with the button you just pressed under the mouse.
+function rowsF(){const el=document.activeElement,label=el?.closest('#now,#mods')&&el.getAttribute('aria-label'),part=label&&el.closest('#now')?'#now':'#mods',top=label&&el.getBoundingClientRect().top,y=scrollY;drawF();
+  const same=label&&[...document.querySelectorAll(part+' [aria-label]')].find(x=>x.getAttribute('aria-label')===label);
+  if(same){same.focus({preventScroll:true});scrollBy(0,same.getBoundingClientRect().top-top)}else scrollTo(0,y)}
+function drawF(){const g=pf(),box=$('#mods');if(!g||!box)return;const live=N.on||[],lost=clashes(g),q=find.toLowerCase();nowF(g,lost);box.className=sort==='mine'?'list':'';
+  const card=m=>{const i=place5(g,m.name),on=g.on.includes(m.name),sent=live.includes(m.name),dead=on&&hidden5(m,lost[m.name]),el=h('article',{class:'mod'+(on?' on':'')+(dead?' dead':'')});
+    const move=d=>{const o=i+d;[g.mods[i],g.mods[o]]=[g.mods[o],g.mods[i]];chooseF(g)};
+    const warn=m.problem?[m.problem]:[dead&&`Does nothing now: "${Object.keys(lost[m.name].by).join('" and "')}" wins everywhere`,m.hits===0&&!m.plugin&&!(m.for||[]).length&&'Nothing in this mod matches this game, and no other mod in this list uses it. Probably for another game or version, or it belongs to a mod you have not added',on&&(m.also||[]).length>0&&`Also switch on ${m.also.map(n=>`"${n}"`).join(' and ')}: this mod uses things from it, and without them parts can turn grey`,m.signed&&'This game checks signatures, so a mod probably can\'t work',m.heavy&&!m.pictures&&'Has pictures or other big data that is not converted, so it may look scrambled. '+(m.why||''),!m.heavy&&!m.pictures&&m.why,m.settings,m.left>0&&plural(m.left,'picture')+' of an unusual kind not converted',
+      m.locked&&m.mark!=='works'&&!g.mods.some(x=>x.locked&&x.mark==='works')&&'Locked with the PC game\'s key. Works only if the PS5 game has the same one'].filter(Boolean);
+    const need=(m.for||[]).length>0&&(m.plugin?m.for.length===1?`"${m.for[0]}" needs this one`:`${m.for.length} mods need this one`:m.hits===0&&`Goes with ${m.for.length>2?plural(m.for.length,'other mod'):m.for.map(n=>`"${n}"`).join(' and ')}, does nothing alone`);
+    el.append(...(sort==='mine'&&g.mods.length>1?[h('div',{class:'grip arrows'},h('button',{class:'up','aria-label':'Move up: '+m.name,disabled:i===0,onclick:()=>move(-1)},'↑'),h('button',{class:'up','aria-label':'Move down: '+m.name,disabled:i===g.mods.length-1,onclick:()=>move(1)},'↓'))]:[]),modPic(g,m.name,0),
+      h('button',{class:'txt',onclick:()=>moreF(g,m)},h('h3',{},m.name),h('div',{class:'chips'},no5(g,m),statusChip({status:m.mark}),N.up&&on!==sent&&h('span',{class:'chip convert'},on?'Not on the PS5 yet':'Comes off next'),m.size&&h('span',{},size(m.size))),
+        need&&h('p',{class:'why good'},need),warn.map(t=>h('p',{class:'why'},t))),switch5(g,m));return el};
+  const seen=g.mods.filter(m=>(!q||m.name.toLowerCase().includes(q))&&(view==='all'||(view==='on')===g.on.includes(m.name))),byName=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true});
+  if(sort==='name'||sort==='kind')seen.sort(byName);if(sort==='new')seen.sort((a,b)=>(b.added||0)-(a.added||0)||byName(a,b));
+  const by={};if(sort==='kind')for(const m of seen)(by[kind5(m)]??=[]).push(m);
+  box.replaceChildren(...(sort==='kind'&&seen.length?Object.keys(KINDS5).filter(k=>by[k]).map(k=>{const on=by[k].filter(m=>g.on.includes(m.name)).length,closed=shut.has('5'+k);
+      return h('section',{class:'s'+(closed?1:Math.min(5,by[k].length))},fold('5'+k,KINDS5[k],on?`${on} of ${by[k].length} on`:String(by[k].length),rowsF),closed?[]:by[k].map(card))}):seen.length?seen.map(card):[h('div',{class:'empty'},h('b',{},g.mods.length?'Nothing matches':'No mods for this game yet'),g.mods.length?'Try another word or filter.':'Press Add a mod, or drop a .zip, .rar or .7z anywhere on this page.')]))}
+// Numbers only: a mod is its place in the list, never its name. #1 = the first card.
+function reportText(g){const no=n=>'#'+(g.mods.findIndex(x=>x.name===n)+1),live=N.on||[],names=g.mods.map(m=>m.name).sort((a,b)=>b.length-a.length);
+  const clean=t=>names.reduce((s,n)=>s.split(n).join(no(n)),String(t));
+  return [`${g.tid}, ${plural(g.mods.length,'mod')}`,...g.mods.map(m=>[`${no(m.name)} ${size(m.size||0)}`,`${m.hits??'?'} of ${m.parts??'?'} match`,kind5(m),hidden5(m,g.on.includes(m.name)&&clashes(g)[m.name])&&'hidden',g.on.includes(m.name)?'on':'off',live.includes(m.name)&&'on the PS5',m.mark,m.pictures>0&&`${m.pictures} converted`,m.numbers>0&&'numbers',m.listed&&'new list',m.filled>0&&`${m.filled} filled`,m.plugin&&'plugin',m.locked&&'locked',
+    (m.also||[]).length>0&&'needs '+m.also.map(no).join(' '),(m.for||[]).length>0&&'used by '+m.for.map(no).join(' '),m.nowhere>0&&`${m.nowhere} needed parts nowhere`,m.left>0&&`${m.left} not converted`,...[m.problem,m.why,m.settings].filter(Boolean).map(clean)].filter(Boolean).join(' | '))].join('\n')}
+function reportF(g){const d=$('#more'),box=h('textarea',{readonly:true,rows:'12',style:'width:100%;font:13px/1.4 monospace','aria-label':'Report'});box.value=reportText(g);
+  d.replaceChildren(h('button',{class:'x','aria-label':'Close',onclick:()=>d.close()},'×'),h('div',{class:'choose'},h('h2',{},'Report'),h('p',{},'No names in it. #1 is the first mod in your list. Paste it in your report and say what you saw in the game.'),box,h('button',{type:'button',class:'btn',onclick:()=>{box.select();say(document.execCommand('copy')?'Copied':'Select the text and copy it yourself')}},'Copy')));d.showModal()}
+function moreF(g,m){const d=$('#more');const seg=h('div',{class:'seg'},[['','Not tested'],['works','Works'],['broken','Broken']].map(([k,t])=>h('button',{type:'button','aria-pressed':String((m.mark||'')===k),onclick:()=>api('/api/ps5-mods-mark',{tid:g.tid,name:m.name,mark:k}).then(()=>{d.close();return loadF()}).catch(e=>say(e.message,1))},t)));
+  const drop=()=>{if(confirm(`Remove "${m.name}" from this list? The file moves to the .removed folder.`))api('/api/ps5-mods-remove',{tid:g.tid,name:m.name}).then(r=>{say(r.message);d.close();return loadF()}).catch(e=>say(e.message,1))};
+  d.replaceChildren(modPic(g,m.name,0),h('button',{class:'x','aria-label':'Close',onclick:()=>d.close()},'×'),h('div',{class:'choose'},h('h2',{},m.name),h('p',{class:'why good'},'Did it work on the PS5?'),seg,
+    h('label',{class:'f'},'Group',h('select',{onchange:e=>api('/api/ps5-mods-kind',{tid:g.tid,name:m.name,kind:e.target.value}).then(loadF).catch(x=>say(x.message,1))},h('option',{value:''},'Automatic: '+KINDS5[m.auto||'O']),Object.entries(KINDS5).map(([k,t])=>h('option',{value:k,selected:k===m.kind},t)))),
+    h('p',{class:'why good'},[m.hits>0?m.hits===m.parts?`All ${plural(m.parts,'part')} match the game`:`${m.hits} of ${plural(m.parts,'part')} match the game`:m.plugin?'Adds its own things':'',m.pictures>0&&plural(m.pictures,'picture')+' converted for the PS5',(m.numbers>0||m.listed)&&'Rebuilt for the PS5',m.filled>0&&'An empty picture slot filled'].filter(Boolean).join('. ')),h('button',{type:'button',class:'danger',onclick:drop},'Remove from this list')));d.showModal()}
+
+function draw(){const g=G(),typing=document.activeElement?.id==='find'&&document.activeElement.id;
+  $('#to-mods').toggleAttribute('aria-current',place==='mods');$('#to-games').toggleAttribute('aria-current',place==='games');$('#to-ps5').toggleAttribute('aria-current',place==='ps5');$('#ps4').hidden=place==='ps5';
+  const bar=$('#tabs'),tab=bar.querySelector('[aria-current]');if(tab)bar.scrollLeft=tab.offsetLeft-bar.offsetLeft-40;
+  if(place==='ps5'){ps5View();dock();return}
+  if(place==='games'){document.title='PS4 games';gamesView()}else modsPage(g);
+  dock();if(typing&&$('#'+typing)){const f=$('#'+typing);f.focus();f.setSelectionRange(f.value.length,f.value.length)}}
+function modsPage(g){
+  document.title='PS4 mods'+(g?' · '+g.title:'');
+  try{if(g&&tid)localStorage.lastMods=g.tid}catch{}
+  if(g)modsView(g);
+  else{paint();$('#main').replaceChildren(h('section',{class:'hero slim'},h('div',{class:'name'},h('h1',{},'Mods'))),h('div',{class:'hint'},h('div',{class:'empty'},h('b',{},S.ps4?'Add your first game':'Which PS4 is yours?'),
+    h('p',{},S.ps4?'Then drop a mod on this page.':'Enter its address first. For a PS5, use Settings too.'),h('p',{},S.ps4?h('button',{class:'btn',onclick:()=>go('games')},'Choose a game'):h('button',{class:'btn',onclick:settings},'Settings')))))}}
+// Always in view above the cards: every mod that is on, in the order the PS4 gets them, and each clash on one line.
+function nowOn(g){const live=g.applied||[],on=g.mods.filter(m=>g.on.includes(m.name)),out=g.mods.filter(m=>live.includes(m.name)&&!g.on.includes(m.name)),closed=shut.has('now');if(!on.length&&!out.length)return $('#now').replaceChildren();
+  const pairs=on.flatMap(m=>(m.clash?.loses||[]).map(([n,files])=>({m,by:on.find(x=>x.name===n),files}))).filter(p=>p.by);
+  const line=m=>{const is=g.on.includes(m.name),sent=live.includes(m.name),el=h('li',{class:is?null:'out'}),src=g.mods.find(x=>m.pack&&x.pack===m.pack&&x.art);
+    el.append(modPic(g,(m.art?m:src||m).name,m.art||src?.art),h('button',{class:'txt',onclick:()=>more(g,m)},h('b',{},m.name),h('small',{class:is===sent?null:'next'},is?sent?'On the PS4':'Goes on with Apply':'Comes off with Apply')),toggle(g,m,is,el));return el};
+  $('#now').replaceChildren(h('button',{class:'sec','aria-expanded':String(!closed),onclick:()=>{closed?shut.delete('now'):shut.add('now');try{localStorage.shut=JSON.stringify([...shut])}catch{}rows()}},h('i',{},closed?'▸':'▾'),h('b',{},'On now'),h('span',{},[String(on.length),pairs.length>0&&plural(pairs.length,'clash').replace('clashs','clashes')].filter(Boolean).join(', '))),
+    ...(closed?[]:[h('ul',{class:'live'},[...on,...out].map(line)),...(pairs.length?[h('h2',{},'Who wins'),h('ul',{class:'pairs'},pairs.map(p=>h('li',{},h('b',{},p.by.name),h('span',{},'wins over'),h('b',{class:'lost'},p.m.name,h('small',{},'in '+plural(p.files,'file'))),
+      h('button',{class:'btn flat','aria-label':`Swap: let ${p.m.name} win over ${p.by.name}`,onclick:()=>win(g,p.m,p.by)},'Swap'))))]:[])]))}
+function rows(){if(!$('#mods'))return;const g=G(),q=find.toLowerCase();nowOn(g);
+  const fits=m=>(!q||`${m.pack||''} ${m.name} ${m.about} ${m.notes}`.toLowerCase().includes(q))&&(view==='all'||(view==='on')===g.on.includes(m.name));
+  const list=units(g).map((u,i)=>[u,u.filter(fits),i+1]).filter(x=>x[1].length),card=([u,seen,n])=>u[0].pack?packRow(g,u,seen,n):row(g,u[0],n);
+  const title=x=>x[0][0].pack||x[0][0].name,added=x=>Math.max(...x[0].map(m=>+m.added||0)),byName=(a,b)=>title(a).localeCompare(title(b),undefined,{numeric:true});
+  if(sort==='name'||sort==='kind')list.sort(byName);if(sort==='new')list.sort((a,b)=>added(b)-added(a)||byName(a,b));
+  if(sort==='kind'&&list.length){const by={};for(const x of list)(by[kindOf(x[0])]??=[]).push(x);const keys=['todo',...Object.keys(KINDS),'no'].filter(k=>by[k]);
+    if(keys.length>1||keys[0]!=='O'){$('#mods').replaceChildren(...keys.map(k=>{const on=by[k].flatMap(x=>x[0]).filter(m=>g.on.includes(m.name)).length,closed=shut.has(k)&&!q;
+      return h('section',{class:'s'+(closed?1:Math.min(5,by[k].length))},h('button',{class:'sec','aria-expanded':String(!closed),onclick:()=>{shut.has(k)?shut.delete(k):shut.add(k);try{localStorage.shut=JSON.stringify([...shut])}catch{}rows()}},
+        h('i',{},closed?'▸':'▾'),h('b',{},k==='todo'?'Waiting for you':k==='no'?"Can't work on PS4":KINDS[k]),h('span',{},on?`${on} on`:String(by[k].length))),closed?[]:by[k].map(card))}));return}}
+  $('#mods').replaceChildren(...(list.length?list.map(card):[h('div',{class:'empty'},h('b',{},g.mods.length?'Nothing matches':'No mods for this game yet'),
+    g.mods.length?'Try another word or filter.':'Press Add a mod, or drop a .zip, .rar or .7z anywhere on this page.')]))}
+function kindOf(u){const real=u.filter(m=>m.files);if(!real.length)return u[0].blocked?'no':'todo';return (real.find(m=>m.kind!==m.auto)||real.find(m=>m.kind)||{}).kind||'O'}
+// A clash is settled with one tap: this mod goes behind the ones that beat it.
+function win(g,m,rival){const by=rival?[rival]:m.clash.loses.map(x=>g.mods.find(o=>o.name===x[0])).filter(Boolean),mates=by.filter(o=>m.pack&&o.pack===m.pack);
+  if(mates.length){const a=g.mods.filter(o=>o!==m);a.splice(Math.max(...mates.map(o=>a.indexOf(o)))+1,0,m);g.mods=a}
+  if(mates.length<by.length){const us=units(g),mine=us.find(u=>u.includes(m)),rest=us.filter(u=>u!==mine);rest.splice(Math.max(...rest.map((u,i)=>u.some(o=>by.includes(o))?i:-1))+1,0,mine);g.mods=rest.flat()}
+  reorder(g);say(`"${m.pack?short(m):m.name}" wins now`)}
+const winBtn=(g,m,on)=>sort==='mine'&&on&&m.clash?.loses.length>0&&h('button',{class:'win',onclick:()=>win(g,m)},'Make this win');
+// What moves as one: a single mod, or a pack with all its versions. The server keeps a pack's versions together.
+function units(g){const out=[];for(const m of g.mods){const u=out.at(-1);u&&m.pack&&u[0].pack===m.pack?u.push(m):out.push([m])}return out}
+function clashLine(m){const c=sort==='mine'&&m.clash;if(!c)return '';
+  if(c.loses.length)return `${c.loses[0][0]} wins in ${plural(c.loses[0][1],'file')}`+(c.loses.length>1?`, and ${plural(c.loses.length-1,'more mod')} too`:'');
+  return c.wins.length?`Wins over ${c.wins.slice(0,2).map(w=>w[0]).join(' and ')} in ${plural(c.wins.reduce((a,w)=>a+w[1],0),'file')}`:''}
+const DOTS='<svg viewBox="0 0 14 20" aria-hidden="true">'+[4,10,16].map(y=>`<circle cx="4" cy="${y}" r="1.7"/><circle cx="10" cy="${y}" r="1.7"/>`).join('')+'</svg>';
+function gripFor(g,el,name,n){if(sort!=='mine')return '';const grip=h('button',{class:'grip','aria-label':`Place ${n}: ${name}. Arrow keys move it`,title:'Drag, or use the arrow keys'});
+  grip.innerHTML=DOTS;grip.append(h('span',{},String(n)));
+  grip.onpointerdown=e=>drag(e,el,g);
+  grip.onkeydown=e=>{const d={ArrowUp:-1,ArrowDown:1}[e.key],us=units(g),i=n-1,j=i+d;if(!d)return;e.preventDefault();if(j<0||j>=us.length)return;
+    const first=us[i][0];[us[i],us[j]]=[us[j],us[i]];g.mods=us.flat();reorder(g);[...document.querySelectorAll('.mod')].find(x=>x.mods.includes(first))?.querySelector('.grip').focus()};
+  return grip}
+function flip(g,m,on){const s=new Set(g.on);on?s.delete(m.name):s.add(m.name);
+  // versions that replace exactly the same files: only one can show, so the other goes off
+  const off=on||!m.pack?[]:g.mods.filter(x=>x!==m&&x.pack===m.pack&&x.same===m.same&&s.has(x.name));for(const x of off)s.delete(x.name);
+  g.on=g.mods.map(x=>x.name).filter(x=>s.has(x));if(off.length)say(`Switched off "${short(off[0])}": only one of these can be on`);choose(g);dock();setTimeout(rows,160)}
+const toggle=(g,m,on,el)=>h('button',{class:'sw',role:'switch','aria-checked':String(on),'aria-label':m.name,disabled:!!m.problem,
+  onclick:e=>{e.currentTarget.setAttribute('aria-checked',String(!on));el.classList.toggle('on',!on);flip(g,m,on)}},h('i'));
+const short=m=>m.name.match(/ \((.*)\)$/)?.[1]||m.name;
+const sendChip=(g,m,on)=>{const live=(g.applied||[]).includes(m.name);return [live&&h('span',{class:'chip live'},'On the PS4'),on!==live&&h('span',{class:'chip convert'},on?'Goes on with Apply':'Comes off with Apply')]};
+const statusChip=m=>m.status&&h('span',{class:'chip '+m.status},m.status==='works'?'Works':'Broken');
+
+// One card per pack: the versions sit inside, each with its own switch.
+const opened=new Set();
+function packRow(g,u,seen,n){const name=u[0].pack,src=u.find(m=>m.choose),all=u.filter(m=>m!==src),on=all.filter(m=>g.on.includes(m.name)),id=g.tid+name;
+  const el=h('article',{class:'mod pack'+(on.length?' on':'')});el.mods=u;
+  let vs=seen.includes(src)&&find?all:seen.filter(m=>m!==src);const hidden=!opened.has(id)&&vs.length>4?vs.filter((m,i)=>i>=3&&!g.on.includes(m.name)):[];
+  vs=vs.filter(m=>!hidden.includes(m));
+  const lead=src?.art?src:all.find(m=>m.art)||src||all[0],text=[h('h3',{},name),h('div',{class:'chips'},(src||all[0]).version&&h('span',{class:'chip'},'v'+(src||all[0]).version.replace(/^v/i,'')),
+    all.length>0&&h('span',{},`${on.length} of ${plural(all.length,'version')} on`),src&&!all.length&&h('span',{class:'chip convert'},plural(src.choose.length,'version')+' inside')),
+    !all.length&&h('p',{class:'about'},'Pick the versions you want. They get their own switch here.')];
+  const move=(m,d)=>{const on2=all.filter(x=>g.on.includes(x.name)),o=on2[on2.indexOf(m)+d];if(!o)return;const a=g.mods.indexOf(m),b=g.mods.indexOf(o);g.mods.splice(a,1);g.mods.splice(b,0,m);reorder(g)};
+  const line=m=>{const is=g.on.includes(m.name),i=on.indexOf(m),why=m.problem||(is?clashLine(m):''),e=h('div',{class:'ver'+(is?' on':'')});
+    e.append(h('button',{class:'txt',onclick:()=>more(g,m)},h('b',{},short(m)),(m.status||is||(g.applied||[]).includes(m.name))&&h('div',{class:'chips'},statusChip(m),sendChip(g,m,is)),why&&h('p',{class:'why'+(why.startsWith('Wins over')?' good':'')},why)),
+      ...(is&&on.length>1?[h('button',{class:'up','aria-label':'Move up: '+short(m),disabled:i===0,onclick:()=>move(m,-1)},'↑'),h('button',{class:'up','aria-label':'Move down: '+short(m),disabled:i===on.length-1,onclick:()=>move(m,1)},'↓')]:[]),...[winBtn(g,m,is)].filter(Boolean),toggle(g,m,is,e));return e};
+  el.append(h('div',{class:'head'},gripFor(g,el,name,n),modPic(g,lead.name,lead.art),src?h('button',{class:'txt',onclick:()=>more(g,src)},text):h('div',{class:'txt'},text),
+      src&&h('button',{class:'btn'+(all.length?' flat':''),onclick:()=>more(g,src)},all.length?'Pick more':'Pick versions')),
+    ...(vs.length?[h('div',{class:'vers'},vs.map(line),hidden.length>0&&h('button',{class:'all',onclick:()=>{opened.add(id);rows()}},`Show ${hidden.length} more`))]:[]));
+  return el}
+function row(g,m,n){const on=g.on.includes(m.name);
+  const why=m.problem?m.problem:on?clashLine(m):'',el=h('article',{class:'mod'+(on?' on':'')});el.mods=[m];const grip=gripFor(g,el,m.name,n);
+  el.append(grip,modPic(g,m.name,m.art),
+    h('button',{class:'txt',onclick:()=>more(g,m)},h('h3',{},m.name),
+      h('div',{class:'chips'},m.version&&h('span',{class:'chip'},'v'+m.version.replace(/^v/i,'')),m.convert&&h('span',{class:'chip convert'},'Needs converting'),m.names&&h('span',{class:'chip convert'},'Needs the list of names'),m.blocked&&h('span',{class:'chip broken'},'Can\'t work on PS4'),
+        statusChip(m),sendChip(g,m,on),m.files>0&&h('span',{},size(m.size))),
+      why&&h('p',{class:'why'+(why.startsWith('Wins over')?' good':'')},why),(m.about||m.notes)&&h('p',{class:'about'},m.about||m.notes)),
+    ...[winBtn(g,m,on)].filter(Boolean),toggle(g,m,on,el));
+  return el}
+function reorder(g){const s=new Set(g.on);g.on=g.mods.map(m=>m.name).filter(n=>s.has(n));choose(g);rows();dock()}
+function drag(e,el,g){if(e.button)return;e.preventDefault();
+  const grip=e.currentTarget,box=el.parentNode;grip.setPointerCapture(e.pointerId);const was0=el.getBoundingClientRect().top;box.classList.add('fold');let y0=e.clientY+scrollY-(was0-el.getBoundingClientRect().top),moved=false;el.classList.add('lift');
+  const place=ev=>{el.style.transform=`translateY(${ev.clientY+scrollY-y0}px)`};place(e);
+  const move=ev=>{place(ev);
+    for(;;){const r=el.getBoundingClientRect(),mid=r.top+r.height/2,p=el.previousElementSibling,n=el.nextElementSibling;
+      const past=o=>{const b=o.getBoundingClientRect();return b.top+b.height/2};
+      const o=p&&mid<past(p)?p:n&&mid>past(n)?n:null;if(!o)break;
+      const was=el.offsetTop,top=o.getBoundingClientRect().top;box.insertBefore(o,o===p?el.nextSibling:el);
+      moved=true;y0+=el.offsetTop-was;place(ev);
+      o.animate([{transform:`translateY(${top-o.getBoundingClientRect().top}px)`},{transform:'none'}],{duration:140,easing:'ease-out'});
+      if(o===p?el.previousElementSibling===null:el.nextElementSibling===null)break}
+    if(ev.clientY<70)scrollBy(0,-12);else if(ev.clientY>innerHeight-90)scrollBy(0,12)};
+  const end=()=>{grip.onpointermove=grip.onpointerup=grip.onpointercancel=null;el.classList.remove('lift');box.classList.remove('fold');el.style.transform='';if(!moved)return;
+    // rows hidden by a filter keep their place: only the visible ones trade places
+    const seen=[...box.children].flatMap(x=>x.mods),set=new Set(seen);let i=0;g.mods=g.mods.map(m=>set.has(m)?seen[i++]:m);reorder(g)};
+  grip.onpointermove=move;grip.onpointerup=grip.onpointercancel=end}
+
+// One tap back to the untouched game; the set that was on stays as the profile "Last used".
+async function undoAll(g){if(job||!confirm('Back to the original game?\n\nClose the game on the PS4 first. Your mods stay in the list, and this set is kept as the profile "Last used".'))return;
+  await chain;try{if(g.on.length)await api('/api/profile',{tid:g.tid,action:'save',name:'Last used'})}catch(e){say(e.message,1);return}
+  g.on=[];choose(g);draw();await apply()}
+function undo(g){const by=Object.fromEntries(g.mods.map(m=>[m.name,m])),on=g.applied.filter(n=>by[n]),set=new Set(on);let i=0;
+  g.mods=g.mods.map(m=>set.has(m.name)?by[on[i++]]:m);g.on=on;choose(g);draw()}
+function dock(){const d=$('#dock'),g=G();
+  if(job){const bar=h('progress',{max:String(job.total||1)});if(job.total)bar.value=job.done;d.hidden=false;
+    d.replaceChildren(h('div',{},h('b',{},job.text||'Working…'),h('small',{},job.total?`${size(job.done)} of ${size(job.total)}`:job.note||(place==='ps5'?'':'Keep the PS4 on')),bar));return}
+  if(place!=='mods'||!g||same(g.applied,g.on)||(!g.applied&&!g.on.length)){d.hidden=true;return}
+  const was=g.applied||[],cut=was.includes('?'),plus=g.on.filter(n=>!was.includes(n)).length,minus=was.filter(n=>!g.on.includes(n)).length;
+  const text=cut?'The last Apply did not finish':[plus&&plus+' to switch on',minus&&minus+' to switch off'].filter(Boolean).join(', ')||'New order';
+  d.hidden=false;d.replaceChildren(h('div',{},h('b',{},text),h('small',{},ps4.up===false?'PS4 not reachable: turn on its FTP Server':'Close the game first')),
+    ...(g.applied&&!cut?[h('button',{class:'btn flat',onclick:()=>undo(g)},'Undo')]:[]),h('button',{class:'btn',onclick:apply},'Apply'))}
+async function apply(){const g=G();job={text:'Connecting',done:0,total:0};dock();await chain;
+  const t=setInterval(async()=>{try{const j=await api('/api/job');if(job&&j.text){job=j;dock()}}catch{}},350);
+  let r,bad;try{r=await api('/api/apply',{tid:g.tid});ps4={up:true}}catch(e){bad=e.message}
+  clearInterval(t);job=null;await load().catch(()=>{});if(ps4.up!=null)drawPs4();dock();say(bad||r.message,!!bad)}
+function send(f,from){return new Promise((ok,no)=>{const x=new XMLHttpRequest();
+  x.open('POST','/api/sort?'+new URLSearchParams({name:f.name,...from}));x.setRequestHeader('X-ModShuttle','1');
+  x.upload.onprogress=e=>{job={text:(e.loaded===e.total?'Checking ':'Adding ')+f.name,done:e.loaded,total:e.total};dock()};
+  x.onload=()=>{let j;try{j=JSON.parse(x.response)}catch{return no(Error('no answer'))}x.status===200?ok(j):no(Error(j.error))};
+  x.onerror=()=>no(Error('the upload was cut off'));x.send(f)})}
+async function add(files){if(job)return;const f0=place==='ps5'?pf():G(),from=f0?{place:place==='ps5'?'ps5':'ps4',on:f0.tid}:{};
+  let to,fresh;for(const f of files){job={text:'Adding '+f.name,done:0,total:0};dock();const old=new Set((S.all||[]).flatMap(g=>g.mods.map(m=>g.tid+m.name)));
+    try{let r=await send(f,from);if(r.ask){job=null;dock();r=await whichGame(f,r)}say(r.message,/not converted|can't work|not added/.test(r.message));if(r.tid){to=r;fresh=old}}catch(e){say(f.name+': '+e.message,1)}}
+  job=null;dock();await load().catch(()=>{});if(S.folder)await loadF().catch(()=>{});if(!to)return;
+  const hash=to.place==='ps5'?'#ps5/'+to.tid:'#'+to.tid;if(location.hash!==hash)location.hash=hash;
+  if(to.place==='ps4'){const now=(S.all||[]).find(g=>g.tid===to.tid),m=now?.mods.find(m=>m.choose&&!fresh.has(now.tid+m.name));if(m)setTimeout(()=>more(now,m),60)}}
+// Its contents don't say which game: ask once, the open game first.
+function whichGame(f,r){return new Promise((ok,no)=>{const d=$('#more');let sent=false;const pick=x=>{sent=true;d.close();job={text:'Adding '+f.name,done:0,total:0};dock();api('/api/sort-to',{token:r.ask,place:x?.place,tid:x?.tid}).then(ok,no)};
+  d.replaceChildren(h('div',{class:'choose'},h('h2',{},'Which game is this mod for?'),h('p',{class:'why good'},f.name+'. The file doesn\'t say it clearly enough.'),r.games.map(x=>h('a',{href:'#',onclick:e=>{e.preventDefault();pick(x)}},pic(x.place==='ps5'?`/ps5art/${x.tid}/icon`:art(x,'_cover',(S.all||[]).find(g=>g.tid===x.tid)?.cover),x.title),h('span',{},x.title,h('small',{},(x.place==='ps5'?'PS5 game, ':'PS4 game, ')+x.tid))))),h('button',{class:'x','aria-label':'Don\'t add it',onclick:()=>d.close()},'×'));
+  d.addEventListener('close',()=>{if(!sent)pick(null)},{once:true});d.showModal()})}
+
+// A pack with many versions: tick the ones to convert. The pack stays, so more can be picked later.
+function picker(g,m,close){const ticked=new Set(),have=v=>v.made&&g.mods.some(x=>x.name===v.made);
+  const go=h('button',{type:'button',class:'btn',onclick:()=>{close();convert(g,m,m.anyway,[...ticked])}}),all=h('button',{type:'button',class:'btn flat'}),
+    find=h('input',{type:'search',placeholder:'Search versions','aria-label':'Search versions'});
+  const rows=m.choose.map(v=>{const box=h('input',{type:'checkbox',disabled:have(v)});box.onchange=()=>{box.checked?ticked.add(v.id):ticked.delete(v.id);count()};
+    return {v,box,el:h('label',{class:'pick'},box,h('span',{},v.label,have(v)?h('small',{},'Already in your list'):v.about&&h('small',{},v.about)))}});
+  const seen=()=>rows.filter(r=>!r.el.hidden&&!r.box.disabled);
+  function count(){const s=seen();go.disabled=!ticked.size;go.textContent=ticked.size?'Convert '+plural(ticked.size,'version'):'Tick what you want';
+    all.disabled=!s.length;all.textContent=s.length&&s.every(r=>r.box.checked)?'Select none':'Select all'}
+  all.onclick=()=>{const s=seen(),on=!s.every(r=>r.box.checked);for(const r of s){r.box.checked=on;on?ticked.add(r.v.id):ticked.delete(r.v.id)}count()};
+  find.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+  find.oninput=()=>{const q=find.value.toLowerCase();for(const r of rows)r.el.hidden=!(r.v.label+' '+r.v.about).toLowerCase().includes(q);count()};
+  count();return h('div',{class:'picker'},h('div',{class:'f'},find),h('div',{class:'picks'},rows.map(r=>r.el)),h('div',{class:'acts'},go,all))}
+function more(g,m){const d=$('#more'),v={};if(m.files){v.kind=h('select',{},h('option',{value:''},'Automatic'+(KINDS[m.auto]?`: ${KINDS[m.auto]}`:'')),Object.entries(KINDS).map(([k,t])=>h('option',{value:k,selected:m.kind===k&&m.kind!==m.auto},t)))}let status=m.status;
+  const field=(k,label,tag='input')=>{const i=v[k]=h(tag);i.value=m[k]||'';return h('label',{class:'f'},label,i)};
+  const seg=h('div',{class:'seg'},[['','Not tested'],['works','Works'],['broken','Broken']].map(([k,t])=>h('button',{type:'button','aria-pressed':String(status===k),
+    onclick:e=>{status=k;[...seg.children].forEach(b=>b.setAttribute('aria-pressed',String(b===e.target)))}},t)));
+  const done=ok=>{if(ok)d.close()};
+  const picture=e=>{const f=e.target.files[0];if(f)act(()=>api('/api/art?'+new URLSearchParams({tid:g.tid,name:m.name}),f,1)).then(done)};
+  const save=e=>{e.preventDefault();const values={status};for(const [k,i] of Object.entries(v))values[k]=i.value;act(()=>api('/api/edit',{tid:g.tid,name:m.name,values})).then(done)};
+  const drop=()=>{if(confirm(`Remove "${m.name}" from the library? The archive moves to the .removed folder.`))act(()=>api('/api/remove',{tid:g.tid,name:m.name})).then(done)};
+  const lines=[m.problem,...(m.clash?.loses||[]).map(x=>`${x[0]} wins in ${plural(x[1],'file')}`),...(m.clash?.wins||[]).map(x=>`Wins over ${x[0]} in ${plural(x[1],'file')}`)].filter(Boolean);
+  d.replaceChildren(modPic(g,m.name,m.art),h('button',{class:'x','aria-label':'Close',onclick:()=>d.close()},'×'),
+    h('form',{onsubmit:save},h('h2',{},m.name),lines.map(t=>h('p',{class:'why'},t)),m.names&&h('div',{class:'picker'},h('div',{},h('button',{type:'button',class:'btn',onclick:()=>{d.close();getNames(g,m)}},'Get the list and convert')),h('small',{},'Downloads the names (up to 20 MB) from REE.PAK.Tool on github.com to this computer. Once per game.')),m.choose&&picker(g,m,()=>d.close()),!m.choose&&seg,field('about','What it does'),field('notes','My notes','textarea'),
+      h('div',{class:'two'},field('version','Version'),field('link','Nexus link')),v.kind&&h('label',{class:'f'},'Type',v.kind),
+      h('div',{class:'acts'},h('button',{class:'btn'},'Save'),h('label',{class:'btn flat'},m.art?'Change picture':'Add picture',h('input',{type:'file',accept:'image/jpeg,image/png,image/webp',onchange:picture})),
+        /^https?:\/\//.test(m.link)&&h('a',{class:'btn flat',href:m.link,target:'_blank',rel:'noreferrer noopener'},'Open page')),
+      m.problem&&!m.choose&&!m.names&&h('div',{},h('button',{type:'button',class:'btn flat',onclick:()=>{d.close();convert(g,m,!!m.blocked)}},m.blocked?'Try anyway':'Try converting')),m.files>0&&h('details',{},h('summary',{},`${plural(m.files,'file')} · ${size(m.size)}`),m.list.map(f=>h('code',{},f)),m.files>m.list.length&&'…'),
+      h('button',{type:'button',class:'danger',onclick:drop},'Remove from library')));
+  d.showModal()}
+$('#more').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.close()};
+$('#to-settings').onclick=settings;
+$('#again').onclick=()=>ask().then(()=>{if(!ps4.up)say(ps4.problem,1)});
+addEventListener('scroll',()=>$('#top').classList.toggle('moved',scrollY>40),{passive:true});
+let depth=0;const isFile=e=>[...e.dataTransfer?.types||[]].includes('Files'),over=on=>document.body.classList.toggle('drag',on);
+addEventListener('dragenter',e=>{if(isFile(e)){depth++;over(true)}});
+addEventListener('dragleave',e=>{if(isFile(e)&&--depth<=0){depth=0;over(false)}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();depth=0;over(false);const f=[...e.dataTransfer.files];if(f.length)add(f)});
+here();load().catch(e=>say(e.message,1)).then(ask);
+// Open as long as this page is: the program stops by itself when its last page is closed.
+(async()=>{for(;;){try{const r=(await fetch('/api/here')).body.getReader();while(!(await r.read()).done);}catch{}await new Promise(r=>setTimeout(r,1500))}})();
+</script></body></html>

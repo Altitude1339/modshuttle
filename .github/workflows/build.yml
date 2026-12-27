@@ -1,0 +1,73 @@
+# Tests and builds the app for Linux and Windows. A tag such as v0.1.0 also makes a DRAFT release with all the downloads.
+name: build
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      # PyInstaller packs only libraries that are on this machine: these are the ones a window needs
+      - run: >-
+          sudo apt-get update && sudo apt-get install -y python3-venv binutils xvfb libxcb-cursor0 libnss3 libasound2 libxkbcommon-x11-0
+          libxcb-icccm4 libxcb-keysyms1 libxcb-xkb1 libxcb-shape0 libxcb-randr0 libxcomposite1 libxdamage1 libxrandr2 libxtst6
+          libegl1 libgl1 libgbm1 libfontconfig1
+      - run: ./build-linux.sh
+      - run: PATH="$PWD/.venv/bin:$PATH" ./run-tests.sh
+      - run: ./packaging/appimage.sh
+      - run: xvfb-run -a ./packaging/check-window.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: linux, path: dist/ModShuttle-x86_64.AppImage, compression-level: 0}
+  newer-linux:  # an app built on an old Linux must also open where the graphics driver is newer
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: linux, path: dist}
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1 libegl1 libgl1-mesa-dri libglx-mesa0 libxcb-cursor0
+      - run: chmod +x dist/ModShuttle-x86_64.AppImage && xvfb-run -a ./packaging/check-window.sh
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - shell: cmd
+        run: build-windows.bat < nul
+      - shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
+          if (-not $iscc) { throw "Inno Setup is not here" }
+          $version = & .venv\Scripts\python -c "import modshuttle; print(modshuttle.__version__)"
+          & $iscc.FullName "/DVersion=$version" packaging\windows.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Install it, start it, remove it
+        shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\ModShuttle"
+          $p = Start-Process dist\ModShuttle-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($p.ExitCode) { throw "setup: $($p.ExitCode)" }
+          $p = Start-Process "$dir\ModShuttle.exe" "--version" -Wait -PassThru
+          if ($p.ExitCode) { throw "program: $($p.ExitCode)" }
+          $p = Start-Process "$dir\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES" -Wait -PassThru
+          if ($p.ExitCode) { throw "uninstall: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: dist/ModShuttle-Setup.exe, compression-level: 0}
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, newer-linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "ModShuttle $GITHUB_REF_NAME (early test version)" --notes "Read the README first, it lists what you need." ModShuttle-Setup.exe ModShuttle-x86_64.AppImage
