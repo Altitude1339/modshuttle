@@ -71,8 +71,8 @@ Only what somebody saw working on a real console. "Not tested" means nobody trie
 | Computer | State |
 |---|---|
 | Linux (Debian 12) | automatic tests pass, with made-up consoles; the packed app starts and converts |
-| Linux laptop | app built with `build-linux.sh`, connected to a real PS4 Pro, a model mod seen in the game; opens its own window |
-| Windows 11 | app built with `build-windows.bat` (Python 3.15): opens its own window, converted a packed RE Engine mod. Connecting to a console from Windows is not tested yet |
+| Linux Mint laptop | the AppImage opens its own window with a double-click. An app built with `build-linux.sh` connected to a real PS4 Pro, a model mod seen in the game |
+| Windows 11 | the installer works, and the app opens in its own window. An app built with `build-windows.bat` converted a packed RE Engine mod. Connecting to a console from Windows is not tested yet |
 
 **Many mods can't work on a console.** Read [what does not work](docs/what-does-not-work.md) first; it saves time.
 
