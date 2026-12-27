@@ -231,8 +231,9 @@ print("ENDED", code, flush=True)
                 self.assertIn(f'"{need}"', text, script)
 
     def test_photos_carry_no_place_or_time(self):
-        for f in (ROOT / "docs" / "pictures").glob("*.jpg"):
-            self.assertNotIn(b"Exif", f.read_bytes(), f.name)
+        for f in (ROOT / "docs" / "pictures").iterdir():
+            for mark in (b"Exif", b"eXIf"):
+                self.assertNotIn(mark, f.read_bytes(), f.name)
 
 
 if __name__ == "__main__":

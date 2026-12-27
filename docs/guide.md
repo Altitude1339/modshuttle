@@ -1,6 +1,6 @@
 # Your first mod on a PS4
 
-About 15 minutes. The games in the pictures are made up.
+About 15 minutes. The games in the pictures are made up, and the pictures of the PS4 are drawings: yours can look a little different.
 
 On a PS5? Use the [PS5 guide](guide-ps5.md).
 
@@ -30,8 +30,8 @@ If you prefer your normal browser, start it with `--browser`.
 
 1. On the PS4, open GoldHEN's menu, then **Servers Settings**, and turn on **Enable FTP Server**.
 
-   ![GoldHEN's menu, Servers Settings](pictures/goldhen-menu.jpg)
-   ![Enable FTP Server is ticked](pictures/goldhen-ftp.jpg)
+   ![GoldHEN's menu, Servers Settings](pictures/goldhen-menu.png)
+   ![Enable FTP Server is ticked](pictures/goldhen-ftp.png)
 2. Look up the PS4's address (IP address): the PS4's own **Settings**, **Network**, **View Connection Status**.
 3. In ModShuttle, open **Settings**, type that address and press **Save**. The port is already right.
 4. The dot at the top right turns green: **PS4 connected**. This only reads from the PS4.
