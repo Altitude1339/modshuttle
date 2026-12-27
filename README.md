@@ -28,7 +28,7 @@ Can't tick every line for your console? Then it won't work yet.
 | Form of the game | installed on the PS4 | an **unpacked folder**, on the PS5 **and** a copy on the PC |
 | Kind of game | RE Engine or Unreal Engine 4 | Unreal Engine 4 with `.pak`, `.ucas` and `.utoc` files |
 | Tested on | PS4 Pro, 12.00 | PS5 Pro, 12.20 |
-| **Then follow** | **[PS4 guide](docs/guide.md)** | **[PS5 guide](docs/guide-ps5.md)** |
+| **Then follow** | **[PS4 guide](docs/guide-ps4.md)** | **[PS5 guide](docs/guide-ps5.md)** |
 
 Each guide starts by showing how to check these on your console.
 

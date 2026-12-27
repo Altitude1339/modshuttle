@@ -1,6 +1,6 @@
 # Your first mod on a PS5
 
-On a PS4? Use the [PS4 guide](guide.md).
+On a PS4? Use the [PS4 guide](guide-ps4.md).
 
 ## Before you start
 
