@@ -8,6 +8,13 @@ differently, and switches it on. The game's own files are never changed, so off 
 > **Early test version.** So far it has been tried with four games, on one PS4 Pro and one PS5 Pro: [see the list](#what-has-been-tested).
 > Other games may work, but nobody has tried them. Back up your saves first. No support is promised, but reports are very welcome.
 
+## Made by AI
+
+**ModShuttle is 100% made by AI.** All of the code, this page and the guides were written by Claude, an AI model made by Anthropic.
+A person came up with the idea, decided what it should do, and tried it on real consoles. What was tried is [listed below](#what-has-been-tested).
+
+No programmer has checked the code. It is all open, so you can read it before you use it. Found a mistake? [Please tell](CONTRIBUTING.md).
+
 ## Check this first
 
 ModShuttle needs a console that is **already jailbroken**. It does not jailbreak one and gives no help with that.
