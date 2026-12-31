@@ -10,7 +10,7 @@ differently, and switches it on. The game's own files are never changed, so off 
 
 ## Made by AI
 
-**ModShuttle is 100% made by AI.** All of the code, this page and the guides were written by Claude, an AI model made by Anthropic.
+**ModShuttle is 100% made by AI.** All of the code, this page and the guides were written by Claude.
 A person came up with the idea, decided what it should do, and tried it on real consoles. What was tried is [listed below](#what-has-been-tested).
 
 No programmer has checked the code. It is all open, so you can read it before you use it. Found a mistake? [Please tell](CONTRIBUTING.md).
